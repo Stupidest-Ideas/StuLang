@@ -35,9 +35,11 @@ Try [hello.stu](examples/hello.stu), [coinflip.stu](examples/coinflip.stu), and 
 
 Run `npm ci` and `npm run playground:build`, then open
 `dist/playground/index.html`. The editor is on the left; the right side has
-Preview and HTML tabs. Click **Compile** (or Ctrl/Cmd+Enter), then **Copy HTML**
-to copy a standalone HTML document. The coin-flip example is loaded initially.
-If clipboard access is unavailable, the HTML is selected for manual copying.
+Preview and HTML tabs. The preview recompiles automatically after edits; click
+**Compile** (or press Ctrl/Cmd+Enter) to compile immediately. The coin-flip
+example with streak and stats buttons is loaded initially. Click **Copy HTML**
+to copy a standalone HTML document. If clipboard access is unavailable, the
+HTML is selected for manual copying.
 
 The interface is defined in [playground/playground.stu](playground/playground.stu),
 with browser controls in [playground/app.js](playground/app.js). The build bundles

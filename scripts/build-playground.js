@@ -25,7 +25,7 @@ const modules = {${Object.entries(modules)
     .join(',\n')}};
 const cache = {};
 function require(id){if(!cache[id]){const module={exports:{}};cache[id]=module;modules[id](module,module.exports,require);}return cache[id].exports;}
-window.StuLang = {compile: source => require('./preview').createPreview(require('./parser').parse(source, {filename:'playground.stu'})), example:${JSON.stringify(read('examples/coinflip.stu'))}};
+window.StuLang = {compile: source => require('./preview').createPreview(require('./parser').parse(source, {filename:'playground.stu'})), example:${JSON.stringify(read('playground/default.stu'))}};
 })();`;
 }
 function build() {

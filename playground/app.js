@@ -53,19 +53,20 @@ function compile() {
     status.dataset.error = 'false';
   } catch (error) {
     compiled = '';
-    output.value = '';
-    frame.srcdoc = '';
     copy.disabled = true;
     status.textContent = error.message;
     status.dataset.error = 'true';
   }
 }
 document.getElementById('Compile').addEventListener('click', compile);
+let liveCompileTimer;
 source.addEventListener('input', () => {
   compiled = '';
   copy.disabled = true;
   status.dataset.error = 'false';
-  status.textContent = 'Edited — compile to update the preview and HTML.';
+  status.textContent = 'Typing… preview updates automatically.';
+  clearTimeout(liveCompileTimer);
+  liveCompileTimer = setTimeout(compile, 350);
 });
 source.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
