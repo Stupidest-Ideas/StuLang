@@ -6,3 +6,6 @@ here is code doc
 here is how to install
 [INSTALL](docs/INSTALL.md)
 
+here are some code examples
+
+[examples](examples)
