@@ -1,0 +1,21 @@
+# The playground shell is compiled with the same StuLang compiler as user code.
+View; FSA; Playground: (
+    Object; Text-Box; Default; Heading: (
+        !Text = "StuLang playground":
+    ):
+    Object; Container; Default; Toolbar: (
+        Object; Button; Rounded; Compile: (
+            !Text = "Compile":
+        ):
+        Object; Button; Rounded; Copy: (
+            !Text = "Copy HTML":
+        ):
+    ):
+    Object; Text-Box; Default; Status: (
+        !Text = "Ready":
+    ):
+    Object; Container; Default; Workspace: (
+        Object; Container; Default; EditorPane: ():
+        Object; Container; Default; ResultPane: ():
+    ):
+)::

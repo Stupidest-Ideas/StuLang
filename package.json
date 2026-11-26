@@ -9,6 +9,7 @@
     "stulang": "main.js"
   },
   "scripts": {
+    "playground:build": "node scripts/build-playground.js",
     "check": "node main.js check examples/hello.stu",
     "extension:prepare": "node scripts/prepare-extension.js",
     "extension:package": "npm run extension:prepare && npm --prefix vscode-extension install --ignore-scripts && cd vscode-extension && npx --yes @vscode/vsce package --allow-missing-repository --skip-license --out ../stulang-v1.vsix",

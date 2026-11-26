@@ -1,0 +1,27 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+const { webcrypto } = require('node:crypto');
+const { browserCompiler } = require('../scripts/build-playground');
+
+test('browser bundle compiles every example without Node globals', () => {
+  const context = { window: {}, crypto: webcrypto };
+  vm.runInNewContext(browserCompiler(), context);
+  const examples = path.join(__dirname, '../examples');
+  for (const file of fs
+    .readdirSync(examples)
+    .filter((file) => file.endsWith('.stu'))) {
+    const html = context.window.StuLang.compile(
+      fs.readFileSync(path.join(examples, file), 'utf8'),
+    );
+    assert.ok(html.startsWith('<!doctype html>'), file);
+    assert.match(html, /script nonce="[a-f0-9]{32}"/);
+  }
+  assert.throws(
+    () => context.window.StuLang.compile('View; broken'),
+    /playground.stu/,
+  );
+});

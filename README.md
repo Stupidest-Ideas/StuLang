@@ -31,7 +31,31 @@ Open [examples/calculator.stu](examples/calculator.stu), then click the editor p
 
 Try [hello.stu](examples/hello.stu), [coinflip.stu](examples/coinflip.stu), and [interactive.stu](examples/interactive.stu) too.
 
-## Documentation
+## Online playground / GitHub Pages
+
+Run `npm ci` and `npm run playground:build`, then open
+`dist/playground/index.html`. The editor is on the left; the right side has
+Preview and HTML tabs. Click **Compile** (or Ctrl/Cmd+Enter), then **Copy HTML**
+to copy a standalone HTML document. The coin-flip example is loaded initially.
+If clipboard access is unavailable, the HTML is selected for manual copying.
+
+The interface is defined in [playground/playground.stu](playground/playground.stu),
+with browser controls in [playground/app.js](playground/app.js). The build bundles
+the existing compiler and Acorn locally; compilation needs no server or CDN.
+Preview code runs in a sandboxed iframe. The existing browser runtime limitations
+still apply, and linked `.stu` pages are not compiled by this single-file editor.
+
+To publish at `https://<username>.github.io/<repository>/`:
+
+1. Push this repository to GitHub on `main` or `master`.
+2. In **Settings → Pages → Build and deployment**, choose **GitHub Actions**.
+3. Run **Deploy playground to GitHub Pages** from the Actions tab, or push another
+   change. The included workflow builds and deploys `dist/playground`.
+
+All assets use relative URLs, so repository subpaths work. You can also upload the
+entire generated `dist/playground` folder to any static host.
+
+## Documentation links
 
 - [Language reference](docs/LANGUAGE.md): feature names and code examples.
 - [Install and run guide](docs/INSTALL.md): detailed commands and troubleshooting.
