@@ -3,6 +3,9 @@
 Examples below use the format **feature = code**. All `stu` blocks demonstrate syntax accepted by the 1.0 lexer and parser. The [README](../README.md) distinguishes parser support from browser-preview support.
 
 StuLang source files use the `.stu` extension. The parser accepts smart double quotes (`“…”`) and single quotes in addition to normal double quotes.
+Examples below use the format **feature = code**. All `stu` blocks demonstrate syntax accepted by the 1.0 lexer and parser. The [README](../README.md) distinguishes parser support from browser-preview support.
+
+StuLang source files use the `.stu` extension. The parser accepts smart double quotes (`“…”`) and single quotes in addition to normal double quotes.
 
 ## Basic syntax
 
@@ -37,6 +40,7 @@ Var empty = Null:
 ```
 
 The parser records `Var`, `Con`, and `Set`; it does not enforce their semantics or types. Type labels are `Int`, `Flo`, `Str`, `Chr`, `Bool`, `Ary`, `Map`, and `Auto`. Omitting the type records `Auto`. The browser preview currently treats `Con` as a JavaScript constant and `Var`/`Set` as mutable variables; it does not implement all declaration-kind or type semantics.
+The parser records `Var`, `Con`, and `Set`; it does not enforce their semantics or types. Type labels are `Int`, `Flo`, `Str`, `Chr`, `Bool`, `Ary`, `Map`, and `Auto`. Omitting the type records `Auto`. The browser preview currently treats `Con` as a JavaScript constant and `Var`/`Set` as mutable variables; it does not implement all declaration-kind or type semantics.
 
 Strings and interpolation =
 
@@ -57,6 +61,7 @@ Var first = items[0]:
 ```
 
 Arrays and array literals run in the preview. Map literals and indexed member access parse, but do not execute in the preview.
+Arrays and array literals run in the preview. Map literals and indexed member access parse, but do not execute in the preview.
 
 Operators =
 
@@ -70,6 +75,7 @@ score += 1:
 score++:
 ```
 
+Supported parser operators include `+ - * / % **`, `== != < > <= >=`, `&& || Or Not`, assignment `= += -= *= /=`, and postfix `++ --`. Exponentiation and assignment associate right to left. The browser preview supports `+ - * / % **`, comparisons, `&& ||`, assignment `=`, and the small expression set used for variables and events. Compound assignments and postfix updates are parser features, not fully implemented preview behavior.
 Supported parser operators include `+ - * / % **`, `== != < > <= >=`, `&& || Or Not`, assignment `= += -= *= /=`, and postfix `++ --`. Exponentiation and assignment associate right to left. The browser preview supports `+ - * / % **`, comparisons, `&& ||`, assignment `=`, and the small expression set used for variables and events. Compound assignments and postfix updates are parser features, not fully implemented preview behavior.
 
 ## Functions
@@ -212,6 +218,33 @@ The preview supports these object types:
 | `Progress`          | Progress indicator or circular progress indicator |
 
 Text view =
+Root view (preview supported) =
+
+```stu
+View; FSA; Home: (
+)::
+```
+
+A root view header has `View`, the `FSA` full-screen layout, and a unique object ID. An object header has `Object`, an object type, optional layout and preset modifiers, and a unique object ID.
+
+The preview supports these object types:
+
+| Object type         | Browser element or behavior                       |
+| ------------------- | ------------------------------------------------- |
+| `Text-Box`          | Text container                                    |
+| `Button`            | Button                                            |
+| `Editable-Text-Box` | Text input                                        |
+| `SideBar`           | Aside/container                                   |
+| `Container`         | Generic container                                 |
+| `NavBar`            | Navigation container                              |
+| `CheckBox`          | Checkbox                                          |
+| `Table`             | Table                                             |
+| `Table-Row`         | Table row                                         |
+| `Table-Cell`        | Table cell                                        |
+| `Table-Header`      | Table header cell                                 |
+| `Progress`          | Progress indicator or circular progress indicator |
+
+Text view =
 
 ```stu
 View; FSA; Home: (
@@ -221,6 +254,7 @@ View; FSA; Home: (
 )::
 ```
 
+`!Text` is a property reference. Table and progress structures can be composed from their matching object types and presets.
 `!Text` is a property reference. Table and progress structures can be composed from their matching object types and presets.
 
 Button and Clicked event (preview supported) =
@@ -430,17 +464,24 @@ Var angle = 90deg:
 Recognized units are `rem`, `deg`, `px`, `em`, `vh`, `vw`, `ms`, and `s`. Percentage headers such as `MS(70%)` work in the preview.
 
 Raw JavaScript =
+Raw JavaScript =
 
 ```stu
 Var message = "Hello":
+Var message = "Hello":
 JS.Run_JS {
+    const greeting = message + " from JavaScript";
     const greeting = message + " from JavaScript";
 }:
 View; FSA; Home: (
     Object; Text-Box; Label: ( !Text = "**greeting**": ):
 )::
+View; FSA; Home: (
+    Object; Text-Box; Label: ( !Text = "**greeting**": ):
+)::
 ```
 
+The preview, `run`, and `compile` execute JavaScript blocks in the browser. JavaScript can read and update visible StuLang variables whose names are valid JavaScript identifiers. Top-level JavaScript declarations in a block are available to subsequent StuLang statements and JavaScript blocks in the same scope; they cannot duplicate another declaration in that scope. JavaScript declarations inside nested blocks remain local; use a top-level declaration to share a value. JavaScript runs with browser APIs and the preview's content security policy, not Node.js APIs. Only run code you trust. A literal `</script` is rejected in JavaScript blocks to keep the generated HTML safe.
 The preview, `run`, and `compile` execute JavaScript blocks in the browser. JavaScript can read and update visible StuLang variables whose names are valid JavaScript identifiers. Top-level JavaScript declarations in a block are available to subsequent StuLang statements and JavaScript blocks in the same scope; they cannot duplicate another declaration in that scope. JavaScript declarations inside nested blocks remain local; use a top-level declaration to share a value. JavaScript runs with browser APIs and the preview's content security policy, not Node.js APIs. Only run code you trust. A literal `</script` is rejected in JavaScript blocks to keep the generated HTML safe.
 
 ## JavaScript API
