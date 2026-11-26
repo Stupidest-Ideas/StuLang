@@ -242,6 +242,18 @@ View; FSA; Counter: (
 
 Named-variable text bindings refresh after a click handler.
 
+Hover and unhover events (preview supported) =
+
+```stu
+Object; Text-Box; Label: (
+    !Text = "Hover over me":
+    ?Hovered > !Text = "You are hovering"<
+    ?Unhovered > !Text = "Hover over me"<
+):
+```
+
+`?Hovered` runs on pointer entry and `?Unhovered` runs on pointer exit. Either handler can update `!Text` or other supported properties. These events work alongside `?Clicked`.
+
 Editable text and object properties (preview supported) =
 
 ```stu
@@ -336,12 +348,42 @@ Object; Container; Home: (
 ):
 ```
 
-Header layout modifiers position objects horizontally and vertically inside the view:
+### Positioning
 
-- Horizontal/vertical: `TL`, `TMS`, `TR`, `ML`, `MS`, `MR`, `BL`, `BMS`, `BR`.
-- Named alignment: `Left`, `Right`, `Top`, `Bottom`, `Center`.
+Bare position presets place an object at one of 25 anchor points in its parent. The point names map to the 5-by-5 percentage grid; the first coordinate is horizontal (`x`) and the second is vertical (`y`):
 
-Each modifier takes one percentage value, for example `MS(70%)`, `BMS(30%)`, or `Right(10%)`.
+| Row    | Left          | Middle-left     | Center          | Middle-right    | Right           |
+| ------ | ------------- | --------------- | --------------- | --------------- | --------------- |
+| Top    | `TL` (0, 0)   | `TML` (25, 0)   | `TMS` (50, 0)   | `TMR` (75, 0)   | `TR` (100, 0)   |
+| Upper  | `UTL` (0, 25) | `UML` (25, 25)  | `UMS` (50, 25)  | `UMR` (75, 25)  | `UTR` (100, 25) |
+| Middle | `ML` (0, 50)  | `MML` (25, 50)  | `MS` (50, 50)   | `MMR` (75, 50)  | `MR` (100, 50)  |
+| Lower  | `LBL` (0, 75) | `LML` (25, 75)  | `LMS` (50, 75)  | `LMR` (75, 75)  | `LBR` (100, 75) |
+| Bottom | `BL` (0, 100) | `BML` (25, 100) | `BMS` (50, 100) | `BMR` (75, 100) | `BR` (100, 100) |
+
+```stu
+View; FSA; Home: (
+    Object; Button; TMS; TopButton: ( !Text = "Top center": ):
+    Object; Button; XY(30%; 60%); CustomPoint: ( !Text = "30% across, 60% down": ):
+    Object; Button; MS; Offset(10px; 20px); ShiftedCenter: ( !Text = "Offset from center": ):
+)::
+```
+
+Positioning controls:
+
+| Syntax                    | Effect                                                                              |
+| ------------------------- | ----------------------------------------------------------------------------------- |
+| `XY(30%; 60%)`            | Absolute position at percentages of the parent                                      |
+| `XY(100px; 200px)`        | Absolute position at pixel coordinates                                              |
+| `Offset(10px; 20px)`      | Translate from the current position or anchor                                       |
+| `Left(20%)`, `Right(20%)` | Place in the left or right region using the given width                             |
+| `Top(10%)`, `Bottom(10%)` | Place in the top or bottom region using the given height                            |
+| `Fill`                    | Stretch to fill the parent                                                          |
+| `Auto`                    | Use normal document flow                                                            |
+| `Cell(2; 3)`              | Place in grid row 2, column 3 (one-based, 1–5); enables a 5-by-5 grid on the parent |
+| `Fixed`                   | Use fixed viewport positioning                                                      |
+| `Sticky`                  | Stick to the top while scrolling                                                    |
+
+The legacy percentage alignment forms such as `MS(70%)` and `BMS(30%)` remain supported. Bare anchor presets such as `MS` and coordinate form `XY(...)` provide explicit point positioning.
 
 Input presets require `Editable-Text-Box`; `Toggle` requires `CheckBox`; table presets require `Table`; progress presets require `Progress`; `IconButton` requires `Button`; and `DropdownMenu` requires `Container`, `SideBar`, or `NavBar`. Unknown or incompatible presets cause an error during preview or compilation. Syntax checking alone does not resolve presets.
 

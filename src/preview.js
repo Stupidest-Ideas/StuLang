@@ -1,7 +1,7 @@
 'use strict';
 const acorn = require('acorn');
 const { randomBytes } = require('node:crypto');
-const { properties, resolvePreset } = require('./presets');
+const { properties, resolvePreset, POSITIONS } = require('./presets');
 
 // A deliberately small browser backend. Reject unsupported syntax explicitly.
 function createPreview(ast) {
@@ -248,6 +248,22 @@ function createPreview(ast) {
     if (node.type === 'Identifier') return node.name;
     return fail(node);
   }
+  function positionLength(node) {
+    let sign = '';
+    let value = node;
+    if (node.type === 'UnaryExpression' && ['-', '+'].includes(node.operator)) {
+      sign = node.operator === '-' ? '-' : '';
+      value = node.argument;
+    }
+    if (value.type !== 'Literal') return fail(node);
+    if (
+      value.literalType === 'PERCENT' ||
+      (value.literalType === 'UNIT' && /px$/.test(value.value))
+    )
+      return sign + value.value;
+    if (typeof value.value === 'number') return `${sign}${value.value}px`;
+    return fail(node);
+  }
   function propertyValue(property, node) {
     return properties[property] && node.type === 'Identifier'
       ? literal(node.name)
@@ -281,7 +297,7 @@ function createPreview(ast) {
     if (!Object.hasOwn(tags, kind)) return fail(node);
     if (ids.has(node.id)) throw new Error(`Duplicate object ID: ${node.id}`);
     ids.add(node.id);
-    let style = {},
+    let style = { position: 'relative' },
       modifiers = {},
       attributes = {},
       applied = [],
@@ -289,13 +305,59 @@ function createPreview(ast) {
     for (const header of node.header.slice(1)) {
       const key = header.name || header.callee?.name;
       if (header.type === 'Identifier') {
-        const preset = resolvePreset(key, kind);
-        Object.assign(style, preset.style);
-        Object.assign(attributes, preset.attributes);
-        applied.push(key);
-        if (preset.behavior) behaviors.push(preset.behavior);
+        if (Object.hasOwn(POSITIONS, key)) {
+          const { x, y } = POSITIONS[key];
+          modifiers.position = 'absolute';
+          modifiers.left = `${x}%`;
+          modifiers.top = `${y}%`;
+          modifiers.transform = `translate(-${x}%, -${y}%)`;
+        } else if (key === 'Fill') {
+          modifiers.alignSelf = 'stretch';
+          modifiers.justifySelf = 'stretch';
+          modifiers.width = '100%';
+          modifiers.height = '100%';
+          modifiers.gridRow = '1 / -1';
+          modifiers.gridColumn = '1 / -1';
+        } else if (key === 'Auto') {
+          modifiers.position = 'static';
+          modifiers.left = 'auto';
+          modifiers.top = 'auto';
+          modifiers.transform = 'none';
+          modifiers.translate = 'none';
+        } else if (key === 'Fixed') {
+          modifiers.position = 'fixed';
+        } else if (key === 'Sticky') {
+          modifiers.position = 'sticky';
+          modifiers.top = '0px';
+        } else {
+          const preset = resolvePreset(key, kind);
+          Object.assign(style, preset.style);
+          Object.assign(attributes, preset.attributes);
+          applied.push(key);
+          if (preset.behavior) behaviors.push(preset.behavior);
+        }
       } else if (header.type === 'CallExpression') {
-        if (key === 'Custom') {
+        if (key === 'XY' && header.arguments.length === 2) {
+          modifiers.position = 'absolute';
+          modifiers.left = positionLength(header.arguments[0]);
+          modifiers.top = positionLength(header.arguments[1]);
+          modifiers.transform = 'none';
+        } else if (key === 'Offset' && header.arguments.length === 2) {
+          modifiers.translate = `${positionLength(header.arguments[0])} ${positionLength(header.arguments[1])}`;
+        } else if (
+          key === 'Cell' &&
+          header.arguments.length === 2 &&
+          header.arguments.every(
+            (argument) =>
+              argument.type === 'Literal' &&
+              argument.literalType === 'INTEGER' &&
+              argument.value >= 1 &&
+              argument.value <= 5,
+          )
+        ) {
+          modifiers.gridRow = String(header.arguments[0].value);
+          modifiers.gridColumn = String(header.arguments[1].value);
+        } else if (key === 'Custom') {
           for (const arg of header.arguments) {
             if (
               arg.type !== 'AssignmentExpression' ||
@@ -331,18 +393,36 @@ function createPreview(ast) {
           header.arguments.length === 1 &&
           /^\d+(\.\d+)?%$/.test(header.arguments[0].value)
         ) {
-          modifiers.width = header.arguments[0].value;
-          modifiers.alignSelf = ['TL', 'ML', 'BL', 'Left'].includes(key)
-            ? 'flex-start'
-            : ['TR', 'MR', 'BR', 'Right'].includes(key)
-              ? 'flex-end'
-              : 'center';
+          const value = header.arguments[0].value;
+          if (key === 'Top' || key === 'Bottom') {
+            modifiers.width = '100%';
+            modifiers.height = value;
+            modifiers.alignSelf = 'stretch';
+          } else {
+            modifiers.width = value;
+            modifiers.alignSelf = ['TL', 'ML', 'BL', 'Left'].includes(key)
+              ? 'flex-start'
+              : ['TR', 'MR', 'BR', 'Right'].includes(key)
+                ? 'flex-end'
+                : 'center';
+          }
           if (['TL', 'TMS', 'TR', 'Top'].includes(key))
             modifiers.marginBottom = 'auto';
           if (['BL', 'BMS', 'BR', 'Bottom'].includes(key))
             modifiers.marginTop = 'auto';
         } else return fail(header);
       } else return fail(header);
+    }
+    if (
+      node.body.some(
+        (child) =>
+          child.type === 'ObjectDeclaration' &&
+          child.header.some((header) => header.callee?.name === 'Cell'),
+      )
+    ) {
+      style.display = 'grid';
+      style.gridTemplateColumns = 'repeat(5, minmax(0, 1fr))';
+      style.gridTemplateRows = 'repeat(5, minmax(0, 1fr))';
     }
     if (kind === 'View') {
       if (node.header[0]?.name !== 'FSA') return fail(node.header[0]);
@@ -367,15 +447,23 @@ function createPreview(ast) {
         if (child.type === 'ObjectDeclaration') code += view(child, element);
         else if (
           child.type === 'EventDeclaration' &&
-          child.name === 'Clicked' &&
+          ['Clicked', 'Hovered', 'Unhovered'].includes(child.name) &&
           !child.async &&
           !child.arguments.length
         ) {
           const body = withScope(child.body, [], () =>
             child.body.map(statement).join('\n'),
           );
-          code += `${element}.addEventListener('click', () => {try {${body} refresh();} catch (error) {showError(error);}});\n`;
-          if (!['Button', 'Editable-Text-Box', 'CheckBox'].includes(kind))
+          const eventName = {
+            Clicked: 'click',
+            Hovered: 'mouseenter',
+            Unhovered: 'mouseleave',
+          }[child.name];
+          code += `${element}.addEventListener(${literal(eventName)}, () => {try {${body} refresh();} catch (error) {showError(error);}});\n`;
+          if (
+            child.name === 'Clicked' &&
+            !['Button', 'Editable-Text-Box', 'CheckBox'].includes(kind)
+          )
             code += `${element}.tabIndex=0; ${element}.setAttribute('role','button'); ${element}.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();${element}.click();}});\n`;
         } else if (
           child.type === 'ExpressionStatement' &&

@@ -74,8 +74,8 @@ The VS Code preview, `STU run`, and `STU compile`/`STU build` execute the same b
 - Functions, return values, assignments, arithmetic, comparisons, logical expressions, arrays, and `Random.Choice`.
 - Named-variable interpolation such as `"Hello, **name**!"` and live text refresh after events.
 - Views and objects: `Text-Box`, `Button`, `Editable-Text-Box`, `SideBar`, `Container`, `NavBar`, `CheckBox`, `Table`, `Table-Row`, `Table-Cell`, `Table-Header`, and `Progress`.
-- Editable input text, live `User-Text` bindings, `Set-Var`, `Clicked` handlers, `Text`, `Placeholder`, `Value`, `Max`, `Checked`, `Title`, and `Duration`.
-- FSA views, percentage layout modifiers, CSS properties and header modifiers, 10 preset groups, behavioral presets, and custom presets.
+- Editable input text, live `User-Text` bindings, `Set-Var`, `Clicked`, `Hovered`, and `Unhovered` handlers, `Text`, `Placeholder`, `Value`, `Max`, `Checked`, `Title`, and `Duration`.
+- FSA views, 25 named position anchors, custom percentage/pixel coordinates, offsets, grid cells, fill/auto/fixed/sticky modes, CSS properties and header modifiers, 10 preset groups, behavioral presets, and custom presets.
 - Browser JavaScript through `JS.Run_JS`, with StuLang-visible variable bindings and shared JavaScript declarations.
 
 Unsupported constructs can be accepted by the parser but fail with an explicit unsupported-preview diagnostic. `Print`, conditions, loops, imports, async/await, try/catch/finally, throw, maps, indexed access, compound assignment, and postfix updates are not implemented as a complete browser runtime feature set. JavaScript runs in the browser with the preview's content security policy, not under Node.js. Only run code you trust.

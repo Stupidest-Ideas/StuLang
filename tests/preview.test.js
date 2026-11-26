@@ -7,7 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { parse } = require('../src/parser');
 const { createPreview } = require('../src/preview');
-const { presets } = require('../src/presets');
+const { presets, POSITIONS } = require('../src/presets');
 
 function render(source) {
   const html = createPreview(parse(source));
@@ -119,6 +119,76 @@ test('User-Text updates its bound variable while typing', () => {
   get('Input').value = 'Changed';
   get('Input').listeners.input();
   assert.equal(get('Output').children[0].textContent, 'Changed');
+});
+
+test('hover and unhover events can replace an object text property', () => {
+  const { get } = render(`View; FSA; Home: (
+    Object; Text-Box; Label: (
+      !Text = "Hover over me":
+      ?Hovered > !Text = "You are hovering"<
+      ?Unhovered > !Text = "Hover over me"<
+    ):
+  )::`);
+  const label = get('Label');
+  assert.equal(label.children[0].textContent, 'Hover over me');
+  label.listeners.mouseenter();
+  assert.equal(label.children[0].textContent, 'You are hovering');
+  label.listeners.mouseleave();
+  assert.equal(label.children[0].textContent, 'Hover over me');
+});
+
+test('all named position presets map to their 5 by 5 anchor points', () => {
+  const objects = Object.keys(POSITIONS)
+    .map((name) => `Object; Container; ${name}; ${name}Object: ( ):`)
+    .join('\n');
+  const { get } = render(`View; FSA; Home: (\n${objects}\n)::`);
+  for (const [name, { x, y }] of Object.entries(POSITIONS)) {
+    const element = get(`${name}Object`);
+    assert.equal(element.style.position, 'absolute', name);
+    assert.equal(element.style.left, `${x}%`, name);
+    assert.equal(element.style.top, `${y}%`, name);
+    assert.equal(element.style.transform, `translate(-${x}%, -${y}%)`, name);
+  }
+});
+
+test('custom position controls support coordinates, offsets, cells and modes', () => {
+  const { get } = render(`View; FSA; Home: (
+    Object; Container; XY(30%; 60%); Percent: ( ):
+    Object; Container; XY(100px; 200px); Pixels: ( ):
+    Object; Container; TL; Offset(10px; 20px); Shifted: ( ):
+    Object; Container; Cell(2; 3); GridCell: ( ):
+    Object; Container; Fill; Filled: ( ):
+    Object; Container; Auto; Automatic: ( ):
+    Object; Container; Fixed; FixedObject: ( ):
+    Object; Container; Sticky; StickyObject: ( ):
+    Object; Container; Left(20%); LeftRegion: ( ):
+    Object; Container; Top(10%); TopRegion: ( ):
+    Object; Container; Bottom(15%); BottomRegion: ( ):
+  )::`);
+  assert.equal(get('Percent').style.left, '30%');
+  assert.equal(get('Percent').style.top, '60%');
+  assert.equal(get('Pixels').style.left, '100px');
+  assert.equal(get('Pixels').style.top, '200px');
+  assert.equal(get('Shifted').style.translate, '10px 20px');
+  assert.equal(get('GridCell').style.gridRow, '2');
+  assert.equal(get('GridCell').style.gridColumn, '3');
+  assert.equal(get('Home').style.display, 'grid');
+  assert.equal(get('Filled').style.width, '100%');
+  assert.equal(get('Filled').style.gridRow, '1 / -1');
+  assert.equal(get('Automatic').style.position, 'static');
+  assert.equal(get('FixedObject').style.position, 'fixed');
+  assert.equal(get('StickyObject').style.position, 'sticky');
+  assert.equal(get('LeftRegion').style.width, '20%');
+  assert.equal(get('TopRegion').style.width, '100%');
+  assert.equal(get('TopRegion').style.height, '10%');
+  assert.equal(get('BottomRegion').style.height, '15%');
+  assert.throws(
+    () =>
+      createPreview(
+        parse('View; FSA; V: ( Object; Container; Cell(6; 1); C: ( ): )::'),
+      ),
+    /Preview does not support CallExpression/,
+  );
 });
 
 test('text bindings can refer to variables declared after a view', () => {

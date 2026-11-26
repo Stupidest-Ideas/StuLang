@@ -2,6 +2,33 @@
 
 // Shared by standalone compilation and the VS Code preview. Order matters.
 const presets = {};
+const POSITIONS = {
+  TL: { x: 0, y: 0 },
+  TML: { x: 25, y: 0 },
+  TMS: { x: 50, y: 0 },
+  TMR: { x: 75, y: 0 },
+  TR: { x: 100, y: 0 },
+  UTL: { x: 0, y: 25 },
+  UML: { x: 25, y: 25 },
+  UMS: { x: 50, y: 25 },
+  UMR: { x: 75, y: 25 },
+  UTR: { x: 100, y: 25 },
+  ML: { x: 0, y: 50 },
+  MML: { x: 25, y: 50 },
+  MS: { x: 50, y: 50 },
+  MMR: { x: 75, y: 50 },
+  MR: { x: 100, y: 50 },
+  LBL: { x: 0, y: 75 },
+  LML: { x: 25, y: 75 },
+  LMS: { x: 50, y: 75 },
+  LMR: { x: 75, y: 75 },
+  LBR: { x: 100, y: 75 },
+  BL: { x: 0, y: 100 },
+  BML: { x: 25, y: 100 },
+  BMS: { x: 50, y: 100 },
+  BMR: { x: 75, y: 100 },
+  BR: { x: 100, y: 100 },
+};
 const add = (name, style, types, attributes = {}, behavior) =>
   (presets[name] = { style, types, attributes, behavior });
 const shadow = '0 8px 24px #0003';
@@ -379,4 +406,4 @@ function resolvePreset(name, type) {
     );
   return preset;
 }
-module.exports = { presets, properties, resolvePreset };
+module.exports = { presets, properties, resolvePreset, POSITIONS };
