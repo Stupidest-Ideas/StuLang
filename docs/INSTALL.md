@@ -6,37 +6,31 @@ Install Node.js (current LTS recommended; CLI minimum 18) and download or clone 
 
 ```sh
 npm ci
-node main.js --version
-node main.js --help
+npm link
+STU --version
+STU --help
 ```
 
-No compilation of the tools is required. On Windows, use `npm.cmd` instead of `npm` if PowerShell blocks npm scripts.
+`npm link` installs the `STU` command globally as a link to this project folder, so keep the folder on your computer. Node.js is required to use the command. No compilation of the tools is required. On Windows, use `npm.cmd` instead of `npm` if PowerShell blocks npm scripts; if it blocks `STU.ps1`, use `STU.cmd` instead of `STU`.
 
 ## Inspect a program
 
 ```sh
-node main.js check examples/hello.stu
-node main.js tokens examples/hello.stu
-node main.js ast examples/calculator.stu
-node AST_gen examples/coinflip.stu
+STU check examples/hello.stu
+STU tokens examples/hello.stu
+STU ast examples/calculator.stu
+STU ast examples/coinflip.stu
 ```
 
 Replace the example path with your own `.stu` file. Quote paths containing spaces. These commands inspect syntax; they do not execute programs.
-
-Optional local CLI installation:
-
-```sh
-npm link
-stulang check examples/hello.stu
-```
 
 ## Run a program
 
 Run directly from the terminal:
 
 ```sh
-node main.js run examples/coinflip.stu
-node main.js run examples/calculator.stu --port 3000 --no-open
+STU run examples/coinflip.stu
+STU run examples/calculator.stu --port 3000 --no-open
 ```
 
 `run` serves the program on localhost and opens your default browser. It chooses a free port unless you supply `--port`. Use `--no-open` to open the printed URL yourself. Press Ctrl+C to stop; restart after editing the source.
@@ -44,13 +38,13 @@ node main.js run examples/calculator.stu --port 3000 --no-open
 Compile a standalone HTML file to open in a browser or share:
 
 ```sh
-node main.js compile examples/coinflip.stu
-node main.js build examples/calculator.stu -o dist/calculator.html
+STU compile examples/coinflip.stu
+STU build examples/calculator.stu -o dist/calculator.html
 ```
 
 `build` is an alias for `compile`. The default output is `dist/<source-name>.html`; `-o` or `--output` selects another HTML path. Parent folders are created and existing output files are replaced. The HTML includes its JavaScript and styles and needs no server or dependencies to run.
 
-After `npm link`, use `stulang run`, `stulang compile`, or `stulang build` in place of `node main.js`. Run `stulang --help` for all commands. These commands use the same supported subset as the VS Code preview, not a native executable compiler. Unsupported syntax fails compilation with a diagnostic.
+The existing `stulang` command also works. Without `npm link`, use `node main.js` in place of `STU` from the project folder. Run `STU --help` for all commands. These commands use the same supported subset as the VS Code preview, not a native executable compiler. Unsupported syntax fails compilation with a diagnostic.
 
 ## Run in VS Code
 
@@ -77,19 +71,12 @@ The shortcut is **Ctrl+F5** on Windows/Linux and **Cmd+F5** on macOS. Unsaved ed
 | Problem                   | Solution                                                                                                  |
 | ------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `node` or `npm` not found | Install Node.js and reopen your terminal.                                                                 |
+| `STU` not found           | Run `npm link` in the project folder and ensure the npm global bin directory is on your PATH.             |
 | Cannot find `acorn`       | Run `npm ci` in the repository root.                                                                      |
 | `code` not found          | Install through **Extensions: Install from VSIX...**.                                                     |
 | No play button            | Confirm the extension is installed and the editor language is StuLang. Reload VS Code.                    |
 | Syntax error              | Follow the reported line and column and compare with the [reference](LANGUAGE.md).                        |
 | Preview error             | Check the supported subset in the [README](../README.md). Syntax validity does not imply runtime support. |
 
-## Before uploading to GitHub
-
-```sh
-npm run format
-npm run format:check
-npm run check
-npm run extension:prepare
-```
 
 Commit source, documentation, examples, and both lockfiles. Dependency folders, generated toolchain files, and VSIX packages are ignored. Attach a freshly built VSIX separately to a GitHub release if desired.
