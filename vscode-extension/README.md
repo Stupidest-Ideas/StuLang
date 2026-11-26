@@ -5,7 +5,8 @@ Language tools for `.stu` files using View/Object syntax. Requires VS Code 1.85 
 - Syntax highlighting, embedded JavaScript highlighting, and interpolation.
 - Snippets, comments, bracket pairs, and indentation.
 - Live syntax diagnostics.
-- **StuLang: Check Syntax** and **StuLang: Show AST** commands.
+- **StuLang: Check Syntax** to validate the active file.
+- **StuLang: Show AST** to open the parsed syntax tree.
 - **StuLang: Run File** for an interactive preview.
 
 ## Install and run
@@ -14,6 +15,10 @@ From the repository root, run `npm ci` and `npm run extension:package`. Select *
 
 Open a `.stu` file and click the play button, use **StuLang: Run File**, or press **Ctrl+F5** (**Cmd+F5** on macOS). Run again after editing to restart the preview; unsaved changes are included.
 
-The preview supports variables, functions, returns, arithmetic, arrays, `Random.Choice`, named-variable interpolation, views, Text-Box and Button objects, Text properties, and Clicked events. Basic FSA, Default, Rounded, and percentage MS/BMS styling is supported. This is a limited preview; valid syntax does not imply execution support.
+The preview supports variables, constants, functions, returns, arithmetic and comparisons, arrays, `Random.Choice`, named-variable interpolation, live `User-Text` bindings, `Set-Var`, and `Clicked` events.
+
+Supported objects are `Text-Box`, `Button`, `Editable-Text-Box`, `SideBar`, `Container`, `NavBar`, `CheckBox`, `Table`, `Table-Row`, `Table-Cell`, `Table-Header`, and `Progress`. Built-in presets cover general styling, containers, buttons, text, navigation, forms, feedback, effects, data, and sections. Layout modifiers include `TL`, `TMS`, `TR`, `ML`, `MS`, `MR`, `BL`, `BMS`, `BR`, `Left`, `Right`, `Top`, `Bottom`, and `Center`.
+
+Supported properties include text, placeholders, checkbox state, progress values, duration, tooltip title, and the documented CSS styling registry. Browser JavaScript blocks use `JS.Run_JS`. Valid parser syntax does not guarantee preview execution support; unsupported constructs fail explicitly.
 
 The language icon works with compatible themes such as Seti. Other themes may override it.

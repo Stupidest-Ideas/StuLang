@@ -46,6 +46,8 @@ STU build examples/calculator.stu -o dist/calculator.html
 
 The existing `stulang` command also works. Without `npm link`, use `node main.js` in place of `STU` from the project folder. Run `STU --help` for all commands. These commands use the same supported subset as the VS Code preview, not a native executable compiler. Unsupported syntax fails compilation with a diagnostic.
 
+The preview runtime supports variables, constants, functions, returns, arrays, arithmetic and comparisons, `Random.Choice`, named-variable interpolation, views, visual objects, editable text, `Clicked` events, built-in presets, layout and CSS properties, and browser `JS.Run_JS` blocks. See the [complete language reference](LANGUAGE.md) for the parser and preview feature matrix.
+
 ## Run in VS Code
 
 Install VS Code 1.85 or newer. From the repository root:
