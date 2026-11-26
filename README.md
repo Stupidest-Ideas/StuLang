@@ -41,6 +41,10 @@ example with streak and stats buttons is loaded initially. Click **Copy HTML**
 to copy a standalone HTML document. If clipboard access is unavailable, the
 HTML is selected for manual copying.
 
+Click **Documentation** in the playground toolbar for the complete language reference,
+setup guides, runtime limitations, and runnable examples. The documentation page is
+generated from the project guides on every build and works offline.
+
 The interface is defined in [playground/playground.stu](playground/playground.stu),
 with browser controls in [playground/app.js](playground/app.js). The build bundles
 the existing compiler and Acorn locally; compilation needs no server or CDN.

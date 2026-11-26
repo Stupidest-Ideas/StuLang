@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parse } = require('../src/parser');
 const { createPreview } = require('../src/preview');
+const { documentation } = require('./playground-docs');
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
@@ -38,7 +39,7 @@ function build() {
   );
   html = html.replace(
     '<head>',
-    '<head><title>StuLang playground</title><meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<head><title>StuLang playground</title><link rel="icon" type="image/png" href="stu.png"><meta name="viewport" content="width=device-width, initial-scale=1">',
   );
   html = html.replace(
     '</head>',
@@ -50,9 +51,18 @@ function build() {
   );
   const destination = path.join(root, 'dist/playground');
   fs.mkdirSync(destination, { recursive: true });
+  fs.copyFileSync(
+    path.join(root, 'stu.png'),
+    path.join(destination, 'stu.png'),
+  );
   fs.writeFileSync(path.join(destination, 'index.html'), html);
   fs.writeFileSync(path.join(destination, 'compiler.js'), browserCompiler());
   fs.writeFileSync(path.join(destination, 'app.js'), read('playground/app.js'));
+  fs.writeFileSync(path.join(destination, 'docs.html'), documentation());
+  fs.writeFileSync(
+    path.join(destination, 'docs.css'),
+    read('playground/docs.css'),
+  );
   fs.writeFileSync(path.join(destination, '.nojekyll'), '');
   console.log('Built dist/playground/index.html');
 }

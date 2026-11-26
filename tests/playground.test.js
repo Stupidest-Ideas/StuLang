@@ -6,6 +6,28 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { webcrypto } = require('node:crypto');
 const { browserCompiler } = require('../scripts/build-playground');
+const { documentation } = require('../scripts/playground-docs');
+
+test('documentation includes guides, working anchors, and escaped code', () => {
+  const html = documentation();
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const match of html.matchAll(/href="#([^"]+)"/g)) {
+    assert.ok(ids.includes(match[1]), `Missing anchor: ${match[1]}`);
+  }
+  for (const id of [
+    'language',
+    'install',
+    'extension',
+    'changelog',
+    'example-calculator',
+  ]) {
+    assert.ok(ids.includes(id));
+  }
+  assert.ok(html.includes('&lt;/script'));
+  assert.ok(html.includes('**result**'));
+  assert.ok(!html.includes('<script'));
+});
 
 test('browser bundle compiles every example without Node globals', () => {
   const context = { window: {}, crypto: webcrypto };

@@ -9,21 +9,13 @@ npm ci
 npm link
 STU --version
 STU --help
-npm link
-STU --version
-STU --help
 ```
 
-`npm link` installs the `STU` command globally as a link to this project folder, so keep the folder on your computer. Node.js is required to use the command. No compilation of the tools is required. On Windows, use `npm.cmd` instead of `npm` if PowerShell blocks npm scripts; if it blocks `STU.ps1`, use `STU.cmd` instead of `STU`.
 `npm link` installs the `STU` command globally as a link to this project folder, so keep the folder on your computer. Node.js is required to use the command. No compilation of the tools is required. On Windows, use `npm.cmd` instead of `npm` if PowerShell blocks npm scripts; if it blocks `STU.ps1`, use `STU.cmd` instead of `STU`.
 
 ## Inspect a program
 
 ```sh
-STU check examples/hello.stu
-STU tokens examples/hello.stu
-STU ast examples/calculator.stu
-STU ast examples/coinflip.stu
 STU check examples/hello.stu
 STU tokens examples/hello.stu
 STU ast examples/calculator.stu
@@ -39,8 +31,6 @@ Run directly from the terminal:
 ```sh
 STU run examples/coinflip.stu
 STU run examples/calculator.stu --port 3000 --no-open
-STU run examples/coinflip.stu
-STU run examples/calculator.stu --port 3000 --no-open
 ```
 
 `run` serves the program on localhost and opens your default browser. It chooses a free port unless you supply `--port`. Use `--no-open` to open the printed URL yourself. Press Ctrl+C to stop; restart after editing the source.
@@ -48,8 +38,6 @@ STU run examples/calculator.stu --port 3000 --no-open
 Compile a standalone HTML file to open in a browser or share:
 
 ```sh
-STU compile examples/coinflip.stu
-STU build examples/calculator.stu -o dist/calculator.html
 STU compile examples/coinflip.stu
 STU build examples/calculator.stu -o dist/calculator.html
 ```
@@ -87,12 +75,10 @@ The shortcut is **Ctrl+F5** on Windows/Linux and **Cmd+F5** on macOS. Unsaved ed
 | ------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `node` or `npm` not found | Install Node.js and reopen your terminal.                                                                 |
 | `STU` not found           | Run `npm link` in the project folder and ensure the npm global bin directory is on your PATH.             |
-| `STU` not found           | Run `npm link` in the project folder and ensure the npm global bin directory is on your PATH.             |
 | Cannot find `acorn`       | Run `npm ci` in the repository root.                                                                      |
 | `code` not found          | Install through **Extensions: Install from VSIX...**.                                                     |
 | No play button            | Confirm the extension is installed and the editor language is StuLang. Reload VS Code.                    |
 | Syntax error              | Follow the reported line and column and compare with the [reference](LANGUAGE.md).                        |
 | Preview error             | Check the supported subset in the [README](../README.md). Syntax validity does not imply runtime support. |
-
 
 Commit source, documentation, examples, and both lockfiles. Dependency folders, generated toolchain files, and VSIX packages are ignored. Attach a freshly built VSIX separately to a GitHub release if desired.
