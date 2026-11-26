@@ -1,4 +1,5 @@
 'use strict';
+const acorn = require('acorn');
 const { randomBytes } = require('node:crypto');
 const { properties, resolvePreset } = require('./presets');
 
@@ -23,10 +24,97 @@ function createPreview(ast) {
   }
   scan(ast.body);
   const names = new Map();
-  const name = (value) => {
+  const scopes = [new Map()];
+  let javascriptCounter = 0;
+  const localName = (value) => {
     if (!names.has(value)) names.set(value, `s${names.size}`);
     return names.get(value);
   };
+  const name = (value) => {
+    for (let i = scopes.length - 1; i >= 0; i--)
+      if (scopes[i].has(value)) return scopes[i].get(value);
+    return localName(value);
+  };
+  function withScope(nodes, extra, compile) {
+    const scope = new Map();
+    for (const value of extra) scope.set(value, localName(value));
+    for (const node of nodes) {
+      if (
+        node.type === 'VariableDeclaration' ||
+        node.type === 'FunctionDeclaration'
+      )
+        scope.set(node.name, localName(node.name));
+    }
+    scopes.push(scope);
+    try {
+      return compile();
+    } finally {
+      scopes.pop();
+    }
+  }
+  function javascript(node) {
+    let program;
+    try {
+      program = acorn.parse(node.code, { ecmaVersion: 'latest' });
+    } catch (error) {
+      throw new SyntaxError(
+        `Invalid JavaScript block at ${node.loc.line}:${node.loc.column}: ${error.message}`,
+      );
+    }
+    if (/<\/script/i.test(node.code))
+      throw new Error(
+        `JavaScript block at ${node.loc.line}:${node.loc.column} cannot contain a closing script tag`,
+      );
+    const exports = new Set();
+    function binding(pattern) {
+      if (pattern.type === 'Identifier') exports.add(pattern.name);
+      else if (pattern.type === 'RestElement') binding(pattern.argument);
+      else if (pattern.type === 'AssignmentPattern') binding(pattern.left);
+      else if (pattern.type === 'ArrayPattern')
+        pattern.elements.forEach((element) => {
+          if (element) binding(element);
+        });
+      else if (pattern.type === 'ObjectPattern')
+        pattern.properties.forEach((property) =>
+          binding(property.type === 'RestElement' ? property : property.value),
+        );
+    }
+    for (const item of program.body) {
+      if (item.type === 'VariableDeclaration')
+        item.declarations.forEach((declaration) => binding(declaration.id));
+      else if (
+        (item.type === 'FunctionDeclaration' ||
+          item.type === 'ClassDeclaration') &&
+        item.id
+      )
+        exports.add(item.id.name);
+    }
+    for (const key of exports)
+      if (scopes[scopes.length - 1].has(key))
+        throw new Error(
+          `JavaScript declaration '${key}' conflicts with a declaration in the same scope at ${node.loc.line}:${node.loc.column}`,
+        );
+    const visible = new Map();
+    for (const scope of scopes)
+      for (const [key, value] of scope) visible.set(key, value);
+    const descriptors = [...visible]
+      .filter(([key]) => /^[A-Za-z_$][\w$]*$/.test(key) && !exports.has(key))
+      .map(
+        ([key, value]) =>
+          `${literal(key)}:{get(){return ${value}},set(value){${value}=value},enumerable:true}`,
+      );
+    const id = `__stu_js_${javascriptCounter++}`;
+    const exposed = [...exports]
+      .map((key) => {
+        const parameter =
+          key === '__stu_value' ? '__stu_value_1' : '__stu_value';
+        return `get [${literal(key)}](){return ${key}},set [${literal(key)}](${parameter}){${key}=${parameter}}`;
+      })
+      .join(',');
+    for (const key of exports)
+      scopes[scopes.length - 1].set(key, `${id}[${literal(key)}]`);
+    return `const ${id} = (() => {with (Object.defineProperties(Object.create(null),{${descriptors.join(',')}})) {\n${node.code}\nreturn {${exposed}};\n}})();`;
+  }
   const fail = (node) => {
     throw new Error(
       `Preview does not support ${node.type} at ${node.loc?.line}:${node.loc?.column}`,
@@ -137,11 +225,18 @@ function createPreview(ast) {
         }
         return `${node.kind === 'Con' ? 'const' : 'let'} ${name(node.name)} = ${node.init ? expression(node.init) : 'undefined'};`;
       case 'FunctionDeclaration':
-        return `function ${name(node.name)}(${node.params.map((p) => name(p.name) + (p.defaultValue ? ` = ${expression(p.defaultValue)}` : '')).join(',')}) {${node.body.map(statement).join('\n')}}`;
+        return withScope(
+          node.body,
+          node.params.map((p) => p.name),
+          () =>
+            `function ${name(node.name)}(${node.params.map((p) => name(p.name) + (p.defaultValue ? ` = ${expression(p.defaultValue)}` : '')).join(',')}) {${node.body.map(statement).join('\n')}}`,
+        );
       case 'ReturnStatement':
         return `return ${node.argument ? expression(node.argument) : ''};`;
       case 'ExpressionStatement':
         return `${expression(node.expression)};`;
+      case 'JavaScriptBlock':
+        return javascript(node);
       default:
         return fail(node);
     }
@@ -266,42 +361,52 @@ function createPreview(ast) {
     for (const [key, value] of Object.entries(attributes))
       code += `${element}.setAttribute(${literal(key)},${literal(value)});\n`;
     code += `setup(${element},${literal(behaviors)});\n`;
-    for (const child of node.body) {
-      if (child.type === 'ObjectDeclaration') code += view(child, element);
-      else if (
-        child.type === 'EventDeclaration' &&
-        child.name === 'Clicked' &&
-        !child.async &&
-        !child.arguments.length
-      ) {
-        code += `${element}.addEventListener('click', () => {try {${child.body.map(statement).join('\n')} refresh();} catch (error) {showError(error);}});\n`;
-        if (!['Button', 'Editable-Text-Box', 'CheckBox'].includes(kind))
-          code += `${element}.tabIndex=0; ${element}.setAttribute('role','button'); ${element}.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();${element}.click();}});\n`;
-      } else if (
-        child.type === 'ExpressionStatement' &&
-        child.expression.type === 'AssignmentExpression' &&
-        child.expression.operator === '=' &&
-        child.expression.left.type === 'PropertyReference'
-      ) {
-        const property = child.expression.left.name;
-        if (
-          !Object.hasOwn(properties, property) &&
-          ![
-            'Text',
-            'Placeholder',
-            'Value',
-            'Max',
-            'Checked',
-            'Title',
-            'Duration',
-          ].includes(property)
-        )
-          return fail(child);
-        code += `setProperty(${element},${literal(property)},()=>${propertyValue(property, child.expression.right)});\n`;
-      } else if (child.type === 'VariableDeclaration') {
-        code += statement(child);
-      } else fail(child);
-    }
+    code += withScope(node.body, [], () => {
+      let code = '';
+      for (const child of node.body) {
+        if (child.type === 'ObjectDeclaration') code += view(child, element);
+        else if (
+          child.type === 'EventDeclaration' &&
+          child.name === 'Clicked' &&
+          !child.async &&
+          !child.arguments.length
+        ) {
+          const body = withScope(child.body, [], () =>
+            child.body.map(statement).join('\n'),
+          );
+          code += `${element}.addEventListener('click', () => {try {${body} refresh();} catch (error) {showError(error);}});\n`;
+          if (!['Button', 'Editable-Text-Box', 'CheckBox'].includes(kind))
+            code += `${element}.tabIndex=0; ${element}.setAttribute('role','button'); ${element}.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();${element}.click();}});\n`;
+        } else if (
+          child.type === 'ExpressionStatement' &&
+          child.expression.type === 'AssignmentExpression' &&
+          child.expression.operator === '=' &&
+          child.expression.left.type === 'PropertyReference'
+        ) {
+          const property = child.expression.left.name;
+          if (
+            !Object.hasOwn(properties, property) &&
+            ![
+              'Text',
+              'Placeholder',
+              'Value',
+              'Max',
+              'Checked',
+              'Title',
+              'Duration',
+            ].includes(property)
+          )
+            return fail(child);
+          code += `setProperty(${element},${literal(property)},()=>${propertyValue(property, child.expression.right)});\n`;
+        } else if (
+          child.type === 'VariableDeclaration' ||
+          child.type === 'JavaScriptBlock'
+        ) {
+          code += statement(child);
+        } else fail(child);
+      }
+      return code;
+    });
     context = previous;
     contextKind = previousKind;
     return code;
@@ -311,13 +416,15 @@ function createPreview(ast) {
       .filter((value) => !declared.has(value))
       .map((value) => `let ${name(value)} = '';`)
       .join('\n') +
-    ast.body
-      .map((node) =>
-        node.type === 'ViewDeclaration'
-          ? view(node, "document.getElementById('app')")
-          : statement(node),
-      )
-      .join('\n');
+    withScope(ast.body, [...implicit], () =>
+      ast.body
+        .map((node) =>
+          node.type === 'ViewDeclaration'
+            ? view(node, "document.getElementById('app')")
+            : statement(node),
+        )
+        .join('\n'),
+    );
   const nonce = randomBytes(16).toString('hex');
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data:"><style>
 body{font:16px system-ui;padding:32px;color:var(--vscode-editor-foreground,#eee);background:var(--vscode-editor-background,#181818)}

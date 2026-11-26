@@ -64,7 +64,7 @@ function main(args = process.argv.slice(2)) {
   }
   if (!command || command === '--help') {
     console.log(
-      `Usage: stulang <command> <file.stu> [options]
+      `Usage: STU <command> <file.stu> [options]
   run       Run in your browser (--port <0-65535>, --no-open)
   compile   Compile to standalone HTML (-o <output.html>)
   build     Alias for compile
@@ -74,7 +74,7 @@ function main(args = process.argv.slice(2)) {
   --version Print the version
   --help    Show this help
 
-Use node main.js instead of stulang without npm link.
+Use node main.js instead of STU without npm link. The stulang alias also works.
 compile defaults to dist/<source-name>.html; run uses a free local port.
 Execution supports the same subset as the VS Code preview.`,
     );

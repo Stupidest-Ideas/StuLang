@@ -66,6 +66,7 @@ function render(source) {
     html,
     elements,
     timers,
+    error,
     get: (id) => elements.find((element) => element.id === id),
   };
 }
@@ -126,6 +127,110 @@ test('text bindings can refer to variables declared after a view', () => {
   )::
   Var message = "Hello":`);
   assert.equal(get('Label').children[0].textContent, 'Hello');
+});
+
+test('JavaScript blocks share variables with clicked events', () => {
+  const { get } = render(`Var result = "Flip a coin":
+  View; FSA; CoinFlip: (
+    Object; Text-Box; MS(60%); Default; Result: (
+      !Text = "**result**":
+    ):
+    Object; Button; BMS(30%); Rounded; Flip: (
+      !Text = "Flip":
+      ?Clicked >
+        result = Random.Choice(["Heads"; "Tails"])
+      <
+    ):
+    Object; Button; TMS(30%); Rounded; Stats: (
+      !Text = "Show Stats":
+      ?Clicked >
+        JS.Run_JS {
+          const stats = [];
+          stats.push(result);
+        }
+        !Text = "**stats**":
+      <
+    ):
+  )::`);
+  get('Flip').click();
+  const result = get('Result').children[0].textContent;
+  assert.ok(['Heads', 'Tails'].includes(result));
+  get('Stats').click();
+  assert.equal(get('Stats').children[0].textContent, result);
+  get('Flip').click();
+  assert.equal(get('Stats').children[0].textContent, result);
+});
+
+test('JavaScript changes StuLang variables and later blocks share JS bindings', () => {
+  const { get } = render(`Var count = 1:
+  View; FSA; Home: (
+    Object; Button; Update: (
+      ?Clicked >
+        JS.Run_JS { count += 1; let value = count; }
+        JS.Run_JS { value += 2; count = value; }
+        !Text = "**count** / **value**":
+      <
+    ):
+  )::`);
+  get('Update').click();
+  assert.equal(get('Update').children[0].textContent, '4 / 4');
+  get('Update').click();
+  assert.equal(get('Update').children[0].textContent, '7 / 7');
+});
+
+test('JavaScript declarations are scoped and event errors are displayed', () => {
+  const { get, error } = render(`Var value = "outer":
+  View; FSA; Home: (
+    Object; Button; First: (
+      ?Clicked >
+        JS.Run_JS { let value = "inner"; }
+        !Text = "**value**":
+      <
+    ):
+    Object; Button; Second: (
+      ?Clicked >
+        !Text = "**value**":
+      <
+    ):
+    Object; Button; Fail: (
+      ?Clicked >
+        JS.Run_JS { throw new Error("JavaScript failed"); }
+      <
+    ):
+  )::`);
+  get('First').click();
+  get('Second').click();
+  assert.equal(get('First').children[0].textContent, 'inner');
+  assert.equal(get('Second').children[0].textContent, 'outer');
+  get('Fail').click();
+  assert.equal(error.textContent, 'JavaScript failed');
+});
+
+test('invalid JavaScript and closing script tags report errors', () => {
+  assert.throws(
+    () => createPreview(parse('JS.Run_JS { const value = ; }')),
+    /Invalid JavaScript block at 1:1/,
+  );
+  assert.throws(
+    () => createPreview(parse('JS.Run_JS { const value = "</script>"; }')),
+    /cannot contain a closing script tag/,
+  );
+  assert.throws(
+    () => createPreview(parse('JS.Run_JS { let value = 1; } Var value = 2:')),
+    /JavaScript declaration 'value' conflicts/,
+  );
+});
+
+test('StuLang function parameters can shadow JavaScript declarations', () => {
+  const { get } = render(`JS.Run_JS { let value = "outer"; }
+  Func identity(value): ( Return(value): ):
+  View; FSA; Home: (
+    Object; Button; Item: (
+      ?Clicked > !Text = identity("inner"): <
+    ):
+  )::`);
+  get('Item').click();
+  assert.equal(get('Item').children[0].textContent, 'inner');
 });
 
 test('unknown and incompatible presets report useful errors', () => {

@@ -27,8 +27,10 @@ Optional local CLI installation:
 
 ```sh
 npm link
-stulang check examples/hello.stu
+STU check examples/hello.stu
 ```
+
+If PowerShell blocks the generated `STU.ps1` script, use `STU.cmd` instead.
 
 ## Run a program
 
@@ -50,7 +52,7 @@ node main.js build examples/calculator.stu -o dist/calculator.html
 
 `build` is an alias for `compile`. The default output is `dist/<source-name>.html`; `-o` or `--output` selects another HTML path. Parent folders are created and existing output files are replaced. The HTML includes its JavaScript and styles and needs no server or dependencies to run.
 
-After `npm link`, use `stulang run`, `stulang compile`, or `stulang build` in place of `node main.js`. Run `stulang --help` for all commands. These commands use the same supported subset as the VS Code preview, not a native executable compiler. Unsupported syntax fails compilation with a diagnostic.
+After `npm link`, use `STU run`, `STU compile`, or `STU build` in place of `node main.js`. The existing `stulang` command also works. Run `STU --help` for all commands. These commands use the same supported subset as the VS Code preview, not a native executable compiler. Unsupported syntax fails compilation with a diagnostic.
 
 ## Run in VS Code
 

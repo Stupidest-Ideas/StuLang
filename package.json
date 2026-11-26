@@ -5,6 +5,7 @@
   "private": true,
   "main": "src/parser.js",
   "bin": {
+    "STU": "main.js",
     "stulang": "main.js"
   },
   "scripts": {

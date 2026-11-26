@@ -1,6 +1,6 @@
 # StuLang 1.0 language reference
 
-Examples below use the format **feature = code**. All `stu` blocks demonstrate accepted parser syntax. Only the preview subset documented in the [README](../README.md) can execute in VS Code. Imports, Print, control flow, async, and raw JavaScript examples are syntax examples, not implemented preview features.
+Examples below use the format **feature = code**. All `stu` blocks demonstrate accepted parser syntax. Only the preview subset documented in the [README](../README.md) can execute in VS Code. Imports, Print, control flow, and async examples are syntax examples, not implemented preview features.
 
 ## Basic syntax
 
@@ -302,15 +302,19 @@ Var angle = 90deg:
 
 Recognized units are `rem`, `deg`, `px`, `em`, `vh`, `vw`, `ms`, and `s`. Percentage headers such as `MS(70%)` work in the preview.
 
-Raw JavaScript (parser only) =
+Raw JavaScript =
 
 ```stu
+Var message = "Hello":
 JS.Run_JS {
-    console.log("Hello from JavaScript");
+    const greeting = message + " from JavaScript";
 }:
+View; FSA; Home: (
+    Object; Text-Box; Label: ( !Text = "**greeting**": ):
+)::
 ```
 
-Raw JavaScript is preserved in the AST and tokenized using Acorn. It is not executed or fully syntax-checked.
+The preview, `run`, and `compile` execute JavaScript blocks in the browser. JavaScript can read and update visible StuLang variables whose names are valid JavaScript identifiers. Top-level JavaScript declarations in a block are available to subsequent StuLang statements and JavaScript blocks in the same scope; they cannot duplicate another declaration in that scope. JavaScript declarations inside nested blocks remain local; use a top-level declaration to share a value. JavaScript runs with browser APIs and the preview's content security policy, not Node.js APIs. Only run code you trust. A literal `</script` is rejected in JavaScript blocks to keep the generated HTML safe.
 
 ## JavaScript API
 
