@@ -1,6 +1,8 @@
 # StuLang 1.0 language reference
 
-Examples below use the format **feature = code**. All `stu` blocks demonstrate accepted parser syntax. Only the preview subset documented in the [README](../README.md) can execute in VS Code. Imports, Print, control flow, async, and raw JavaScript examples are syntax examples, not implemented preview features.
+Examples below use the format **feature = code**. All `stu` blocks demonstrate syntax accepted by the 1.0 lexer and parser. The [README](../README.md) distinguishes parser support from browser-preview support.
+
+StuLang source files use the `.stu` extension. The parser accepts smart double quotes (`“…”`) and single quotes in addition to normal double quotes.
 
 ## Basic syntax
 
@@ -34,7 +36,7 @@ Set other = score:
 Var empty = Null:
 ```
 
-The parser records `Var`, `Con`, and `Set`; it does not enforce their semantics or types. Type labels are `Int`, `Flo`, `Str`, `Chr`, `Bool`, `Ary`, `Map`, and `Auto`. Omitting the type records `Auto`. Do not rely on constant enforcement in the preview.
+The parser records `Var`, `Con`, and `Set`; it does not enforce their semantics or types. Type labels are `Int`, `Flo`, `Str`, `Chr`, `Bool`, `Ary`, `Map`, and `Auto`. Omitting the type records `Auto`. The browser preview currently treats `Con` as a JavaScript constant and `Var`/`Set` as mutable variables; it does not implement all declaration-kind or type semantics.
 
 Strings and interpolation =
 
@@ -54,7 +56,7 @@ Var settings = Map("theme" = "dark"; "size" = 12):
 Var first = items[0]:
 ```
 
-Arrays run in the preview; maps and indexed access do not.
+Arrays and array literals run in the preview. Map literals and indexed member access parse, but do not execute in the preview.
 
 Operators =
 
@@ -68,7 +70,7 @@ score += 1:
 score++:
 ```
 
-Supported parser operators include `+ - * / % **`, `== != < > <= >=`, `&& || Or Not`, assignment `= += -= *= /=`, and postfix `++ --`. Exponentiation and assignment associate right to left. The preview supports only a subset.
+Supported parser operators include `+ - * / % **`, `== != < > <= >=`, `&& || Or Not`, assignment `= += -= *= /=`, and postfix `++ --`. Exponentiation and assignment associate right to left. The browser preview supports `+ - * / % **`, comparisons, `&& ||`, assignment `=`, and the small expression set used for variables and events. Compound assignments and postfix updates are parser features, not fully implemented preview behavior.
 
 ## Functions
 
@@ -183,7 +185,33 @@ Finally >
 
 ## Views, objects, and events
 
-Text view (preview supported) =
+Root view (preview supported) =
+
+```stu
+View; FSA; Home: (
+)::
+```
+
+A root view header has `View`, the `FSA` full-screen layout, and a unique object ID. An object header has `Object`, an object type, optional layout and preset modifiers, and a unique object ID.
+
+The preview supports these object types:
+
+| Object type         | Browser element or behavior                       |
+| ------------------- | ------------------------------------------------- |
+| `Text-Box`          | Text container                                    |
+| `Button`            | Button                                            |
+| `Editable-Text-Box` | Text input                                        |
+| `SideBar`           | Aside/container                                   |
+| `Container`         | Generic container                                 |
+| `NavBar`            | Navigation container                              |
+| `CheckBox`          | Checkbox                                          |
+| `Table`             | Table                                             |
+| `Table-Row`         | Table row                                         |
+| `Table-Cell`        | Table cell                                        |
+| `Table-Header`      | Table header cell                                 |
+| `Progress`          | Progress indicator or circular progress indicator |
+
+Text view =
 
 ```stu
 View; FSA; Home: (
@@ -193,7 +221,7 @@ View; FSA; Home: (
 )::
 ```
 
-Headers contain a layout or object type, optional styling expressions, and a final identifier. `!Text` is a property reference. The preview supports Text-Box and Button objects.
+`!Text` is a property reference. Table and progress structures can be composed from their matching object types and presets.
 
 Button and Clicked event (preview supported) =
 
@@ -213,6 +241,111 @@ View; FSA; Counter: (
 ```
 
 Named-variable text bindings refresh after a click handler.
+
+Editable text and object properties (preview supported) =
+
+```stu
+View; FSA; Home: (
+    Object; Editable-Text-Box; ML(20%); Default; Input: (
+        !Text = "Type here":
+        Set text = User-Text:
+        ?Clicked >Set-Var(message; Input; User-Text)<
+    ):
+    Object; SideBar; Right(10%); Color(grey); Default; Output: (
+        !Text = "You Typed **message**":
+    ):
+)::
+```
+
+`!Text` supplies the input's initial value; `Set text = User-Text` keeps `text` updated as the user types. `Set-Var(message; Input; User-Text)` copies the named input's current value into `message` when the event runs. If `message` has no declaration, the preview initializes it to an empty string. In this example, click the input after typing to copy the value. See [interactive.stu](../examples/interactive.stu) for the full example.
+
+Checkbox =
+
+```stu
+Object; CheckBox; Toggle; Enabled: (
+    !Checked = True:
+):
+```
+
+Table =
+
+```stu
+Object; Table; DataTable; StripedTable; Results: (
+    Object; Table-Row; HeaderRow: (
+        Object; Table-Header; NameHeader: ( !Text = "Name": ):
+    ):
+    Object; Table-Row; ValueRow: (
+        Object; Table-Cell; NameCell: ( !Text = "StuLang": ):
+    ):
+):
+```
+
+Progress =
+
+```stu
+Object; Progress; ProgressBar; Download: (
+    !Value = 35:
+    !Max = 100:
+):
+```
+
+Navigation and containers =
+
+```stu
+Object; NavBar; FloatingNav; Navigation: ():
+Object; Container; Card; Panel: ():
+Object; SideBar; SidebarNav; Menu: ():
+```
+
+Supported `!` properties are `Text`, `Placeholder`, `Value`, `Max`, `Checked`, `Title`, `Duration`, and any entry in the styling-property registry.
+
+## Presets
+
+Object headers accept case-sensitive, built-in presets without imports. Presets stack from left to right; later presets override earlier ones, header modifiers override presets, and explicit properties override both.
+
+```stu
+Object; Button; MS(30%); Primary; Rounded; Elevated; Submit: (
+    !Text = "Submit":
+    !Background = Orange:
+    !Radius = 20px:
+):
+```
+
+The shared registry provides these presets:
+
+- General: `Default`, `Minimal`, `Modern`, `Flat`, `Rounded`, `Pill`, `Outline`, `Glass`, `Soft`, `Custom`.
+- Containers: `Card`, `Elevated`, `Bordered`, `Floating`, `Inset`, `Panel`, `Tile`, `Dashboard`, `Widget`, `Section`.
+- Buttons: `Primary`, `Secondary`, `Success`, `Danger`, `Warning`, `Dark`, `Light`, `Ghost`, `LinkButton`, `IconButton`.
+- Text: `Hero`, `Heading`, `Subheading`, `Paragraph`, `Caption`, `Label`, `Quote`, `Code`, `Highlight`, `Muted`.
+- Navigation: `Bar`, `Nav`, `StickyNav`, `FloatingNav`, `SidebarNav`, `Tabs`, `Breadcrumb`, `Menu`, `DropdownMenu`, `Dock`.
+- Forms: `StandardInput`, `FilledInput`, `OutlineInput`, `RoundedInput`, `UnderlineInput`, `SearchInput`, `PasswordInput`, `NumberInput`, `Toggle`, `FormGroup`.
+- Feedback: `SuccessAlert`, `ErrorAlert`, `WarningAlert`, `InfoAlert`, `Toast`, `Badge`, `Chip`, `Tooltip`, `Skeleton`, `Loading`.
+- Effects: `Gradient`, `Neon`, `Glassmorphism`, `Neumorphism`, `Retro`, `Brutalist`, `Cyberpunk`, `Material`, `Metallic`, `Transparent`.
+- Data: `DataTable`, `StripedTable`, `CompactTable`, `BorderedTable`, `StatCard`, `Metric`, `ProgressBar`, `CircularProgress`, `Timeline`, `ListItem`.
+- Sections: `HeroSection`, `Footer`, `Header`, `Banner`, `PricingCard`, `ProductCard`, `ProfileCard`, `Testimonial`, `Gallery`, `FeatureCard`.
+
+`Custom(Bg="#FF6600"; Round=12px)` adds custom styles at its position in the preset stack. Alternatively, use `Custom` and explicit properties. Styling properties include `Background`, `Color`, `Radius`, `Padding`, `Margin`, `Gap`, `Border`, `Width`, `Height`, `Font-Family`, `Font-Size`, `Font-Weight`, and `Box-Shadow`; the same names can be used as single-argument header modifiers. `Bg` and `Round` are aliases.
+
+The complete preview property registry also supports `Opacity`, `Display`, `Alignment`, `Overflow`, `Cursor`, `Transition`, `Animation`, `Transform`, and `Backdrop-Filter`. Property names and aliases are case-sensitive. Property assignments can set static values or expressions:
+
+```stu
+Object; Container; Home: (
+    !Background = "#111827":
+    !Opacity = 0.8:
+    !Text = "Visible":
+):
+```
+
+Header layout modifiers position objects horizontally and vertically inside the view:
+
+- Horizontal/vertical: `TL`, `TMS`, `TR`, `ML`, `MS`, `MR`, `BL`, `BMS`, `BR`.
+- Named alignment: `Left`, `Right`, `Top`, `Bottom`, `Center`.
+
+Each modifier takes one percentage value, for example `MS(70%)`, `BMS(30%)`, or `Right(10%)`.
+
+Input presets require `Editable-Text-Box`; `Toggle` requires `CheckBox`; table presets require `Table`; progress presets require `Progress`; `IconButton` requires `Button`; and `DropdownMenu` requires `Container`, `SideBar`, or `NavBar`. Unknown or incompatible presets cause an error during preview or compilation. Syntax checking alone does not resolve presets.
+
+`PasswordInput`, `NumberInput`, and `SearchInput` select input types. `DropdownMenu` uses an expandable native disclosure; `Toggle` is a checkbox switch. `Toast` hides after 5 seconds by default; `!Duration` specifies milliseconds. `Progress` accepts `!Value` and `!Max`. `Tooltip` uses the text as a native tooltip, or accepts `!Title`. Loading animations respect reduced-motion preferences.
 
 Random choice (preview supported) =
 
@@ -254,15 +387,19 @@ Var angle = 90deg:
 
 Recognized units are `rem`, `deg`, `px`, `em`, `vh`, `vw`, `ms`, and `s`. Percentage headers such as `MS(70%)` work in the preview.
 
-Raw JavaScript (parser only) =
+Raw JavaScript =
 
 ```stu
+Var message = "Hello":
 JS.Run_JS {
-    console.log("Hello from JavaScript");
+    const greeting = message + " from JavaScript";
 }:
+View; FSA; Home: (
+    Object; Text-Box; Label: ( !Text = "**greeting**": ):
+)::
 ```
 
-Raw JavaScript is preserved in the AST and tokenized using Acorn. It is not executed or fully syntax-checked.
+The preview, `run`, and `compile` execute JavaScript blocks in the browser. JavaScript can read and update visible StuLang variables whose names are valid JavaScript identifiers. Top-level JavaScript declarations in a block are available to subsequent StuLang statements and JavaScript blocks in the same scope; they cannot duplicate another declaration in that scope. JavaScript declarations inside nested blocks remain local; use a top-level declaration to share a value. JavaScript runs with browser APIs and the preview's content security policy, not Node.js APIs. Only run code you trust. A literal `</script` is rejected in JavaScript blocks to keep the generated HTML safe.
 
 ## JavaScript API
 
