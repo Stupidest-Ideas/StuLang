@@ -1,0 +1,44 @@
+{
+  "View": {
+    "prefix": "view",
+    "body": ["View; FSA; ${1:Home}: (", "    $0", ")::"],
+    "description": "Root view"
+  },
+  "Text": {
+    "prefix": "text",
+    "body": [
+      "Object; Text-Box; MS(70%); Default; ${1:Title}: (",
+      "    !Text = \"${2:Hello Stulang}\":",
+      "    $0",
+      "):"
+    ]
+  },
+  "Button": {
+    "prefix": "button",
+    "body": [
+      "Object; Button; BMS(30%); Rounded; ${1:Submit}: (",
+      "    !Text = \"${2:Click me}\":",
+      "    ?Clicked >",
+      "        $0",
+      "    <",
+      "):"
+    ]
+  },
+  "Variable": { "prefix": "var", "body": "Var ${1:count} = ${2:0}:" },
+  "Function": {
+    "prefix": "func",
+    "body": ["Func ${1:Add}(${2:a; b}): (", "    Return(${0:a + b}):", "):"]
+  },
+  "If": { "prefix": "if", "body": ["If(${1:True}) >", "    $0", "<"] },
+  "ForEach": {
+    "prefix": "foreach",
+    "body": ["ForEach(${1:item}; ${2:items}) >", "    $0", "<"]
+  },
+  "Event": { "prefix": "event", "body": ["?${1:Clicked} >", "    $0", "<"] },
+  "JavaScript": {
+    "prefix": "js",
+    "body": ["JS.Run_JS {", "    $0", "}"],
+    "description": "Embedded JavaScript; declare Imp(JS): at application level"
+  },
+  "Import": { "prefix": "imp", "body": "Imp(${1:JS}):" }
+}

@@ -1,0 +1,12 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const target = path.join(root, 'vscode-extension', 'toolchain');
+fs.mkdirSync(target, { recursive: true });
+for (const name of ['lexer.js', 'parser.js', 'preview.js'])
+  fs.copyFileSync(path.join(root, 'src', name), path.join(target, name));
+fs.copyFileSync(
+  path.join(root, 'stu.png'),
+  path.join(root, 'vscode-extension', 'stu.png'),
+);

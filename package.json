@@ -1,0 +1,26 @@
+{
+  "name": "stulang",
+  "version": "1.0.0",
+  "description": "StuLang 1.0 language tools and VS Code preview",
+  "private": true,
+  "main": "src/parser.js",
+  "bin": {
+    "stulang": "main.js"
+  },
+  "scripts": {
+    "check": "node main.js check examples/hello.stu",
+    "extension:prepare": "node scripts/prepare-extension.js",
+    "extension:package": "npm run extension:prepare && npm --prefix vscode-extension install --ignore-scripts && cd vscode-extension && npx --yes @vscode/vsce package --allow-missing-repository --skip-license --out ../stulang-v1.vsix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "acorn": "^8.15.0"
+  },
+  "devDependencies": {
+    "prettier": "3.6.2"
+  }
+}

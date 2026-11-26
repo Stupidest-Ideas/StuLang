@@ -1,0 +1,95 @@
+# Install and run StuLang 1.0
+
+## Setup
+
+Install Node.js (current LTS recommended; CLI minimum 18) and download or clone this repository. Open a terminal in the folder containing `package.json`:
+
+```sh
+npm ci
+node main.js --version
+node main.js --help
+```
+
+No compilation of the tools is required. On Windows, use `npm.cmd` instead of `npm` if PowerShell blocks npm scripts.
+
+## Inspect a program
+
+```sh
+node main.js check examples/hello.stu
+node main.js tokens examples/hello.stu
+node main.js ast examples/calculator.stu
+node AST_gen examples/coinflip.stu
+```
+
+Replace the example path with your own `.stu` file. Quote paths containing spaces. These commands inspect syntax; they do not execute programs.
+
+Optional local CLI installation:
+
+```sh
+npm link
+stulang check examples/hello.stu
+```
+
+## Run a program
+
+Run directly from the terminal:
+
+```sh
+node main.js run examples/coinflip.stu
+node main.js run examples/calculator.stu --port 3000 --no-open
+```
+
+`run` serves the program on localhost and opens your default browser. It chooses a free port unless you supply `--port`. Use `--no-open` to open the printed URL yourself. Press Ctrl+C to stop; restart after editing the source.
+
+Compile a standalone HTML file to open in a browser or share:
+
+```sh
+node main.js compile examples/coinflip.stu
+node main.js build examples/calculator.stu -o dist/calculator.html
+```
+
+`build` is an alias for `compile`. The default output is `dist/<source-name>.html`; `-o` or `--output` selects another HTML path. Parent folders are created and existing output files are replaced. The HTML includes its JavaScript and styles and needs no server or dependencies to run.
+
+After `npm link`, use `stulang run`, `stulang compile`, or `stulang build` in place of `node main.js`. Run `stulang --help` for all commands. These commands use the same supported subset as the VS Code preview, not a native executable compiler. Unsupported syntax fails compilation with a diagnostic.
+
+## Run in VS Code
+
+Install VS Code 1.85 or newer. From the repository root:
+
+```sh
+npm run extension:package
+code --install-extension stulang-v1.vsix --force
+```
+
+Packaging copies the current toolchain and icon, installs extension dependencies, and downloads the VS Code packaging tool using `npx`. Internet access and a current Node.js LTS release are recommended.
+
+Alternatively, open the Command Palette and use **Extensions: Install from VSIX...** to select the generated package. Reload if prompted. To replace the old local 2.0.0 extension, use `--force` or uninstall it first.
+
+1. Open [calculator.stu](../examples/calculator.stu) in VS Code.
+2. Click the play button or choose **StuLang: Run File**.
+3. Click **Calculate 10 + 20** in the preview to display `30`.
+4. Edit and run again to restart the preview.
+
+The shortcut is **Ctrl+F5** on Windows/Linux and **Cmd+F5** on macOS. Unsaved editor changes are included. Try [hello.stu](../examples/hello.stu) and [coinflip.stu](../examples/coinflip.stu) as well.
+
+## Troubleshooting
+
+| Problem                   | Solution                                                                                                  |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `node` or `npm` not found | Install Node.js and reopen your terminal.                                                                 |
+| Cannot find `acorn`       | Run `npm ci` in the repository root.                                                                      |
+| `code` not found          | Install through **Extensions: Install from VSIX...**.                                                     |
+| No play button            | Confirm the extension is installed and the editor language is StuLang. Reload VS Code.                    |
+| Syntax error              | Follow the reported line and column and compare with the [reference](LANGUAGE.md).                        |
+| Preview error             | Check the supported subset in the [README](../README.md). Syntax validity does not imply runtime support. |
+
+## Before uploading to GitHub
+
+```sh
+npm run format
+npm run format:check
+npm run check
+npm run extension:prepare
+```
+
+Commit source, documentation, examples, and both lockfiles. Dependency folders, generated toolchain files, and VSIX packages are ignored. Attach a freshly built VSIX separately to a GitHub release if desired.

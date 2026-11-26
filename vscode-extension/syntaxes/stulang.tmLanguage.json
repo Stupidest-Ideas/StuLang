@@ -1,0 +1,114 @@
+{
+  "name": "StuLang",
+  "scopeName": "source.stulang",
+  "patterns": [
+    { "include": "#comments" },
+    {
+      "begin": "\\b(JS)(\\.)(Run_JS)\\s*(\\{)",
+      "beginCaptures": {
+        "1": { "name": "support.class.stulang" },
+        "3": { "name": "support.function.stulang" },
+        "4": { "name": "punctuation.section.block.begin.stulang" }
+      },
+      "end": "\\}",
+      "contentName": "source.js",
+      "patterns": [{ "include": "source.js" }]
+    },
+    { "include": "#strings" },
+    {
+      "name": "entity.other.attribute-name.stulang",
+      "match": "![A-Za-z_][\\w-]*"
+    },
+    {
+      "name": "entity.name.function.event.stulang",
+      "match": "\\?[A-Za-z_][\\w-]*"
+    },
+    {
+      "match": "\\b(Func)\\s+([A-Za-z_][\\w-]*)",
+      "captures": {
+        "1": { "name": "storage.type.function.stulang" },
+        "2": { "name": "entity.name.function.stulang" }
+      }
+    },
+    {
+      "name": "keyword.control.stulang",
+      "match": "(?<![\\w-])(?:View|Object|Imp|Var|Con|Set-Var|Set|Bind|Func|Return|If|Elif|Else|ForEach|For|While|Repeat|Break|Continue|Try|Catch|Finally|Throw|Async|Await)(?![\\w-])"
+    },
+    {
+      "name": "storage.type.stulang",
+      "match": "(?<![\\w-])(?:Int|Flo|Str|Chr|Bool|Ary|Map|Auto)(?![\\w-])"
+    },
+    {
+      "name": "constant.language.stulang",
+      "match": "\\b(?:True|False|Null)\\b"
+    },
+    {
+      "name": "support.class.stulang",
+      "match": "\\b(?:Math|Random|JS|Network|Storage|Time|Animation|Audio)\\b"
+    },
+    {
+      "name": "support.type.stulang",
+      "match": "(?<![\\w-])(?:Text-Box|Editable-Text-Box|Text-Area|Button|SideBar|NavBar|Container|Image|Video|Audio-Player|Link|Dropdown|CheckBox|Radio|Slider|Progress|Table|List|Form|Canvas|Modal|Card|Divider|Spacer)(?![\\w-])"
+    },
+    {
+      "name": "constant.other.stulang",
+      "match": "\\b(?:FSA|FS|Scroll|Grid|Flex|TL|TMS|TR|ML|MS|MR|BL|BMS|BR|Left|Right|Top|Bottom|Center|XY|Cell|Default|Bar|Rounded|Minimal|Outline|Flat|Glass|Modern|Custom)\\b"
+    },
+    {
+      "name": "constant.numeric.stulang",
+      "match": "(?<![\\w-])(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[eE][+-]?\\d+)?(?:rem|deg|px|em|vh|vw|ms|s|%)?(?![\\w])"
+    },
+    {
+      "name": "entity.name.function.stulang",
+      "match": "[A-Za-z_][\\w-]*(?=\\s*\\()"
+    },
+    {
+      "name": "keyword.operator.stulang",
+      "match": "\\b(?:Not|Or)\\b|\\*\\*|\\+\\+|--|[+*/%=!<>-]=?|&&|\\|\\|"
+    },
+    { "name": "punctuation.separator.stulang", "match": "[;:.]" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.block.stulang", "begin": "#\\*", "end": "\\*#" },
+        { "name": "comment.line.number-sign.stulang", "match": "#.*$" }
+      ]
+    },
+    "string-content": {
+      "patterns": [
+        {
+          "name": "constant.character.escape.stulang",
+          "match": "\\\\(?:u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|.)"
+        },
+        {
+          "name": "variable.other.interpolation.stulang",
+          "begin": "\\*\\*",
+          "end": "\\*\\*"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.stulang",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [{ "include": "#string-content" }]
+        },
+        {
+          "name": "string.quoted.double.stulang",
+          "begin": "“",
+          "end": "”",
+          "patterns": [{ "include": "#string-content" }]
+        },
+        {
+          "name": "string.quoted.single.stulang",
+          "begin": "'",
+          "end": "'",
+          "patterns": [{ "include": "#string-content" }]
+        }
+      ]
+    }
+  }
+}

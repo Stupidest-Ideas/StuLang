@@ -1,0 +1,17 @@
+Var Flo result = 0:
+
+Func Add(a; b): (
+    Return(a + b):
+):
+
+View; FSA; Calculator: (
+    Object; Text-Box; MS(60%); Default; Result: (
+        !Text = "Result: **result**":
+    ):
+    Object; Button; BMS(30%); Rounded; Calculate: (
+        !Text = "Calculate 10 + 20":
+        ?Clicked >
+            result = Add(10; 20)
+        <
+    ):
+)::
