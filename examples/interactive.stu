@@ -1,0 +1,25 @@
+View; FSA; Name_1: (
+
+    Object; Text-Box; MS(70%); Bar; Color(Black); Name_2: (
+        !Text = "hi this is my website":
+        ?Clicked >!Text = "you clicked me"<
+    ):
+
+    Object; Editable-Text-Box; ML(20%); Color(Blue); Default; Name_3: (
+        !Text = "Type here":
+        Set text = User-Text;
+        ?Clicked >Set-Var(name_of_var; Name_3; User-Text)<
+    ):
+
+    Object; SideBar; Right(10%); Color(grey); Default; Name_4: (
+        !Text = "You Typed **name_of_var**":
+
+        # this is a single line comment
+        #* this is a
+            Many
+            Line
+            Comment
+        *#
+    ):
+
+)::

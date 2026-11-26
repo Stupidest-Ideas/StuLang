@@ -193,7 +193,7 @@ View; FSA; Home: (
 )::
 ```
 
-Headers contain a layout or object type, optional styling expressions, and a final identifier. `!Text` is a property reference. The preview supports Text-Box and Button objects.
+Headers contain a layout or object type, optional styling expressions, and a final identifier. `!Text` is a property reference. The preview also supports `Editable-Text-Box`, `SideBar`, `Container`, `NavBar`, `CheckBox`, `Table`, `Table-Row`, `Table-Cell`, `Table-Header`, and `Progress`.
 
 Button and Clicked event (preview supported) =
 
@@ -213,6 +213,54 @@ View; FSA; Counter: (
 ```
 
 Named-variable text bindings refresh after a click handler.
+
+Editable text and object properties (preview supported) =
+
+```stu
+View; FSA; Home: (
+    Object; Editable-Text-Box; ML(20%); Default; Input: (
+        !Text = "Type here":
+        Set text = User-Text:
+        ?Clicked >Set-Var(message; Input; User-Text)<
+    ):
+    Object; SideBar; Right(10%); Color(grey); Default; Output: (
+        !Text = "You Typed **message**":
+    ):
+)::
+```
+
+`!Text` supplies the input's initial value; `Set text = User-Text` keeps `text` updated as the user types. `Set-Var(message; Input; User-Text)` copies the named input's current value into `message` when the event runs. If `message` has no declaration, the preview initializes it to an empty string. In this example, click the input after typing to copy the value. See [interactive.stu](../examples/interactive.stu) for the full example.
+
+## Presets
+
+Object headers accept case-sensitive, built-in presets without imports. Presets stack from left to right; later presets override earlier ones, header modifiers override presets, and explicit properties override both.
+
+```stu
+Object; Button; MS(30%); Primary; Rounded; Elevated; Submit: (
+    !Text = "Submit":
+    !Background = Orange:
+    !Radius = 20px:
+):
+```
+
+The shared registry provides these presets:
+
+- General: `Default`, `Minimal`, `Modern`, `Flat`, `Rounded`, `Pill`, `Outline`, `Glass`, `Soft`, `Custom`.
+- Containers: `Card`, `Elevated`, `Bordered`, `Floating`, `Inset`, `Panel`, `Tile`, `Dashboard`, `Widget`, `Section`.
+- Buttons: `Primary`, `Secondary`, `Success`, `Danger`, `Warning`, `Dark`, `Light`, `Ghost`, `LinkButton`, `IconButton`.
+- Text: `Hero`, `Heading`, `Subheading`, `Paragraph`, `Caption`, `Label`, `Quote`, `Code`, `Highlight`, `Muted`.
+- Navigation: `Bar`, `Nav`, `StickyNav`, `FloatingNav`, `SidebarNav`, `Tabs`, `Breadcrumb`, `Menu`, `DropdownMenu`, `Dock`.
+- Forms: `StandardInput`, `FilledInput`, `OutlineInput`, `RoundedInput`, `UnderlineInput`, `SearchInput`, `PasswordInput`, `NumberInput`, `Toggle`, `FormGroup`.
+- Feedback: `SuccessAlert`, `ErrorAlert`, `WarningAlert`, `InfoAlert`, `Toast`, `Badge`, `Chip`, `Tooltip`, `Skeleton`, `Loading`.
+- Effects: `Gradient`, `Neon`, `Glassmorphism`, `Neumorphism`, `Retro`, `Brutalist`, `Cyberpunk`, `Material`, `Metallic`, `Transparent`.
+- Data: `DataTable`, `StripedTable`, `CompactTable`, `BorderedTable`, `StatCard`, `Metric`, `ProgressBar`, `CircularProgress`, `Timeline`, `ListItem`.
+- Sections: `HeroSection`, `Footer`, `Header`, `Banner`, `PricingCard`, `ProductCard`, `ProfileCard`, `Testimonial`, `Gallery`, `FeatureCard`.
+
+`Custom(Bg="#FF6600"; Round=12px)` adds custom styles at its position in the preset stack. Alternatively, use `Custom` and explicit properties. Styling properties include `Background`, `Color`, `Radius`, `Padding`, `Margin`, `Gap`, `Border`, `Width`, `Height`, `Font-Family`, `Font-Size`, `Font-Weight`, and `Box-Shadow`; the same names can be used as single-argument header modifiers. `Bg` and `Round` are aliases.
+
+Input presets require `Editable-Text-Box`; `Toggle` requires `CheckBox`; table presets require `Table`; progress presets require `Progress`; `IconButton` requires `Button`; and `DropdownMenu` requires `Container`, `SideBar`, or `NavBar`. Unknown or incompatible presets cause an error during preview or compilation. Syntax checking alone does not resolve presets.
+
+`PasswordInput`, `NumberInput`, and `SearchInput` select input types. `DropdownMenu` uses an expandable native disclosure; `Toggle` is a checkbox switch. `Toast` hides after 5 seconds by default; `!Duration` specifies milliseconds. `Progress` accepts `!Value` and `!Max`. `Tooltip` uses the text as a native tooltip, or accepts `!Title`. Loading animations respect reduced-motion preferences.
 
 Random choice (preview supported) =
 

@@ -1,8 +1,27 @@
 'use strict';
 const { randomBytes } = require('node:crypto');
+const { properties, resolvePreset } = require('./presets');
 
 // A deliberately small browser backend. Reject unsupported syntax explicitly.
 function createPreview(ast) {
+  let context = null;
+  let contextKind = null;
+  const implicit = new Set(),
+    declared = new Set();
+  function scan(nodes) {
+    for (const node of nodes) {
+      if (node.type === 'VariableDeclaration') declared.add(node.name);
+      if (
+        node.type === 'ExpressionStatement' &&
+        node.expression.callee?.name === 'Set-Var'
+      ) {
+        const target = node.expression.arguments[0];
+        if (target?.type === 'Identifier') implicit.add(target.name);
+      }
+      if (node.body) scan(node.body);
+    }
+  }
+  scan(ast.body);
   const names = new Map();
   const name = (value) => {
     if (!names.has(value)) names.set(value, `s${names.size}`);
@@ -23,6 +42,7 @@ function createPreview(ast) {
           .map((part, i) => (i % 2 ? `String(${name(part)})` : literal(part)))
           .join(' + ');
       case 'Identifier':
+        if (node.name === 'User-Text' && context) return `${context}.value`;
         return name(node.name);
       case 'ArrayExpression':
         return `[${node.elements.map(expression).join(',')}]`;
@@ -60,10 +80,42 @@ function createPreview(ast) {
           return fail(node);
         return `(${expression(node.left)} ${node.operator} ${expression(node.right)})`;
       case 'AssignmentExpression':
+        if (
+          node.left.type === 'PropertyReference' &&
+          context &&
+          node.operator === '='
+        ) {
+          if (
+            !Object.hasOwn(properties, node.left.name) &&
+            ![
+              'Text',
+              'Placeholder',
+              'Value',
+              'Max',
+              'Checked',
+              'Title',
+              'Duration',
+            ].includes(node.left.name)
+          )
+            return fail(node);
+          return `setProperty(${context}, ${literal(node.left.name)}, () => ${propertyValue(node.left.name, node.right)})`;
+        }
         if (node.left.type !== 'Identifier' || node.operator !== '=')
           return fail(node);
         return `(${expression(node.left)} = ${expression(node.right)})`;
       case 'CallExpression':
+        if (node.callee.name === 'Set-Var') {
+          const [target, object, field] = node.arguments;
+          if (
+            node.arguments.length !== 3 ||
+            target.type !== 'Identifier' ||
+            object.type !== 'Identifier' ||
+            field.type !== 'Identifier' ||
+            field.name !== 'User-Text'
+          )
+            return fail(node);
+          return `(${name(target.name)} = getObject(${literal(object.name)}).value)`;
+        }
         return `${expression(node.callee)}(${node.arguments.map(expression).join(',')})`;
       default:
         return fail(node);
@@ -72,7 +124,18 @@ function createPreview(ast) {
   function statement(node) {
     switch (node.type) {
       case 'VariableDeclaration':
-        return `${node.kind === 'Const' ? 'const' : 'let'} ${name(node.name)} = ${node.init ? expression(node.init) : 'undefined'};`;
+        if (
+          context &&
+          node.kind === 'Set' &&
+          node.name.toLowerCase() === 'text' &&
+          node.init.type === 'Identifier' &&
+          node.init.name === 'User-Text'
+        ) {
+          if (contextKind !== 'Editable-Text-Box') return fail(node);
+          const variable = name(node.name);
+          return `let ${variable}; initializers.push(() => {${variable} = ${context}.value;}); ${context}.addEventListener('input', () => {${variable} = ${context}.value; refresh();});`;
+        }
+        return `${node.kind === 'Con' ? 'const' : 'let'} ${name(node.name)} = ${node.init ? expression(node.init) : 'undefined'};`;
       case 'FunctionDeclaration':
         return `function ${name(node.name)}(${node.params.map((p) => name(p.name) + (p.defaultValue ? ` = ${expression(p.defaultValue)}` : '')).join(',')}) {${node.body.map(statement).join('\n')}}`;
       case 'ReturnStatement':
@@ -84,35 +147,125 @@ function createPreview(ast) {
     }
   }
   let counter = 0;
+  const ids = new Set();
+  function staticValue(node) {
+    if (node.type === 'Literal') return node.value;
+    if (node.type === 'Identifier') return node.name;
+    return fail(node);
+  }
+  function propertyValue(property, node) {
+    return properties[property] && node.type === 'Identifier'
+      ? literal(node.name)
+      : expression(node);
+  }
   function view(node, parent) {
     if (!['ViewDeclaration', 'ObjectDeclaration'].includes(node.type))
       return fail(node);
     const element = `e${counter++}`;
-    const kind = node.header[0]?.name;
-    if (
-      node.type === 'ObjectDeclaration' &&
-      !['Text-Box', 'Button'].includes(kind)
-    )
-      return fail(node);
-    let code = `const ${element} = document.createElement('${node.type === 'ViewDeclaration' ? 'section' : kind === 'Button' ? 'button' : 'div'}'); ${parent}.append(${element});\n`;
-    for (const header of node.header) {
-      if (
-        header.type === 'Identifier' &&
-        ['FSA', 'Text-Box', 'Button', 'Default', 'Rounded'].includes(
-          header.name,
+    const previous = context;
+    const previousKind = contextKind;
+    context = element;
+    const kind =
+      node.type === 'ViewDeclaration' ? 'View' : node.header[0]?.name;
+    contextKind = kind;
+    const tags = {
+      View: 'section',
+      'Text-Box': 'div',
+      Button: 'button',
+      'Editable-Text-Box': 'input',
+      SideBar: 'aside',
+      Container: 'div',
+      NavBar: 'nav',
+      CheckBox: 'input',
+      Table: 'table',
+      'Table-Row': 'tr',
+      'Table-Cell': 'td',
+      'Table-Header': 'th',
+      Progress: 'progress',
+    };
+    if (!Object.hasOwn(tags, kind)) return fail(node);
+    if (ids.has(node.id)) throw new Error(`Duplicate object ID: ${node.id}`);
+    ids.add(node.id);
+    let style = {},
+      modifiers = {},
+      attributes = {},
+      applied = [],
+      behaviors = [];
+    for (const header of node.header.slice(1)) {
+      const key = header.name || header.callee?.name;
+      if (header.type === 'Identifier') {
+        const preset = resolvePreset(key, kind);
+        Object.assign(style, preset.style);
+        Object.assign(attributes, preset.attributes);
+        applied.push(key);
+        if (preset.behavior) behaviors.push(preset.behavior);
+      } else if (header.type === 'CallExpression') {
+        if (key === 'Custom') {
+          for (const arg of header.arguments) {
+            if (
+              arg.type !== 'AssignmentExpression' ||
+              arg.operator !== '=' ||
+              !Object.hasOwn(properties, arg.left.name)
+            )
+              return fail(arg);
+            style[properties[arg.left.name]] = staticValue(arg.right);
+          }
+          applied.push(key);
+        } else if (
+          Object.hasOwn(properties, key) &&
+          header.arguments.length === 1
         )
-      ) {
-        if (header.name === 'Rounded')
-          code += `${element}.style.borderRadius = '999px';\n`;
-      } else if (
-        header.type === 'CallExpression' &&
-        ['MS', 'BMS'].includes(header.callee.name) &&
-        header.arguments.length === 1 &&
-        /^\d+(\.\d+)?%$/.test(header.arguments[0].value)
-      ) {
-        code += `${element}.style.width = ${literal(header.arguments[0].value)};\n`;
-      } else fail(header);
+          modifiers[properties[key]] = staticValue(header.arguments[0]);
+        else if (
+          [
+            'TL',
+            'TMS',
+            'TR',
+            'ML',
+            'MS',
+            'MR',
+            'BL',
+            'BMS',
+            'BR',
+            'Left',
+            'Right',
+            'Top',
+            'Bottom',
+            'Center',
+          ].includes(key) &&
+          header.arguments.length === 1 &&
+          /^\d+(\.\d+)?%$/.test(header.arguments[0].value)
+        ) {
+          modifiers.width = header.arguments[0].value;
+          modifiers.alignSelf = ['TL', 'ML', 'BL', 'Left'].includes(key)
+            ? 'flex-start'
+            : ['TR', 'MR', 'BR', 'Right'].includes(key)
+              ? 'flex-end'
+              : 'center';
+          if (['TL', 'TMS', 'TR', 'Top'].includes(key))
+            modifiers.marginBottom = 'auto';
+          if (['BL', 'BMS', 'BR', 'Bottom'].includes(key))
+            modifiers.marginTop = 'auto';
+        } else return fail(header);
+      } else return fail(header);
     }
+    if (kind === 'View') {
+      if (node.header[0]?.name !== 'FSA') return fail(node.header[0]);
+      style.minHeight = 'calc(100vh - 64px)';
+    }
+    const tag = behaviors.includes('DropdownMenu')
+      ? 'details'
+      : behaviors.includes('CircularProgress')
+        ? 'div'
+        : tags[kind];
+    let code = `const ${element} = document.createElement(${literal(tag)}); ${parent}.append(${element}); objects.set(${literal(node.id)},${element}); ${element}.id=${literal(node.id)};\n`;
+    code += `${element}.dataset.kind=${literal(kind)}; ${element}.dataset.presets=${literal(applied.join(' '))};\n`;
+    if (kind === 'CheckBox') code += `${element}.type='checkbox';\n`;
+    if (kind === 'Button') code += `${element}.type='button';\n`;
+    code += `Object.assign(${element}.style,${literal({ ...style, ...modifiers })});\n`;
+    for (const [key, value] of Object.entries(attributes))
+      code += `${element}.setAttribute(${literal(key)},${literal(value)});\n`;
+    code += `setup(${element},${literal(behaviors)});\n`;
     for (const child of node.body) {
       if (child.type === 'ObjectDeclaration') code += view(child, element);
       else if (
@@ -122,26 +275,112 @@ function createPreview(ast) {
         !child.arguments.length
       ) {
         code += `${element}.addEventListener('click', () => {try {${child.body.map(statement).join('\n')} refresh();} catch (error) {showError(error);}});\n`;
+        if (!['Button', 'Editable-Text-Box', 'CheckBox'].includes(kind))
+          code += `${element}.tabIndex=0; ${element}.setAttribute('role','button'); ${element}.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();${element}.click();}});\n`;
       } else if (
         child.type === 'ExpressionStatement' &&
         child.expression.type === 'AssignmentExpression' &&
         child.expression.operator === '=' &&
-        child.expression.left.type === 'PropertyReference' &&
-        child.expression.left.name === 'Text'
+        child.expression.left.type === 'PropertyReference'
       ) {
-        code += `bindings.push(() => {${element}.textContent = ${expression(child.expression.right)};});\n`;
+        const property = child.expression.left.name;
+        if (
+          !Object.hasOwn(properties, property) &&
+          ![
+            'Text',
+            'Placeholder',
+            'Value',
+            'Max',
+            'Checked',
+            'Title',
+            'Duration',
+          ].includes(property)
+        )
+          return fail(child);
+        code += `setProperty(${element},${literal(property)},()=>${propertyValue(property, child.expression.right)});\n`;
+      } else if (child.type === 'VariableDeclaration') {
+        code += statement(child);
       } else fail(child);
     }
+    context = previous;
+    contextKind = previousKind;
     return code;
   }
-  const code = ast.body
-    .map((node) =>
-      node.type === 'ViewDeclaration'
-        ? view(node, "document.getElementById('app')")
-        : statement(node),
-    )
-    .join('\n');
+  const code =
+    [...implicit]
+      .filter((value) => !declared.has(value))
+      .map((value) => `let ${name(value)} = '';`)
+      .join('\n') +
+    ast.body
+      .map((node) =>
+        node.type === 'ViewDeclaration'
+          ? view(node, "document.getElementById('app')")
+          : statement(node),
+      )
+      .join('\n');
   const nonce = randomBytes(16).toString('hex');
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'"><style>body{font:16px system-ui;padding:32px;color:var(--vscode-editor-foreground,#eee);background:var(--vscode-editor-background,#181818)}section{display:flex;flex-direction:column;gap:24px}button{padding:14px;border:0;background:var(--vscode-button-background,#1673c9);color:var(--vscode-button-foreground,white);cursor:pointer}#error{color:#e66;white-space:pre-wrap}</style></head><body><main id="app"></main><pre id="error" role="alert"></pre><script nonce="${nonce}">const bindings=[];const refresh=()=>bindings.forEach(fn=>fn());const showError=error=>document.getElementById('error').textContent=error.message;window.addEventListener('error',event=>showError(event.error || new Error(event.message)));try {${code}\nrefresh();} catch(error){showError(error);}</script></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data:"><style>
+body{font:16px system-ui;padding:32px;color:var(--vscode-editor-foreground,#eee);background:var(--vscode-editor-background,#181818)}
+section{display:flex;flex-direction:column;gap:24px}
+button{padding:14px;border:0;background:var(--vscode-button-background,#1673c9);color:var(--vscode-button-foreground,white);cursor:pointer}
+#error{color:#e66;white-space:pre-wrap}
+[data-presets~="StripedTable"] tr:nth-child(even){background:#e2e8f0;color:#0f172a}
+[data-presets~="CompactTable"] td,[data-presets~="CompactTable"] th{padding:4px}
+[data-presets~="BorderedTable"] td,[data-presets~="BorderedTable"] th{border:1px solid #94a3b8}
+[data-presets~="Toggle"]{background:#94a3b8;vertical-align:middle}
+[data-presets~="Toggle"]:checked{background:#2563eb}
+[data-presets~="Toggle"]::before{content:'';display:block;width:18px;height:18px;margin:3px;border-radius:50%;background:white;transition:transform .2s}
+[data-presets~="Toggle"]:checked::before{transform:translateX(20px)}
+[data-presets~="SearchInput"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10' cy='10' r='6' fill='none' stroke='%2364748b' stroke-width='2'/%3E%3Cpath d='M15 15l5 5' stroke='%2364748b' stroke-width='2'/%3E%3C/svg%3E");background-position:10px center;background-size:16px;background-repeat:no-repeat}
+[data-presets~="Loading"]::before{content:'';display:inline-block;width:20px;height:20px;border:3px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:stu-spin 1s linear infinite}
+@keyframes stu-spin{to{transform:rotate(360deg)}}@keyframes stu-pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){[data-presets~="Loading"]::before,[data-presets~="Skeleton"]{animation:none}[data-presets~="Toggle"]::before{transition:none}}
+</style></head><body><main id="app"></main><pre id="error" role="alert"></pre><script nonce="${nonce}">
+const properties=${literal(properties)};
+const objects=new Map(), bindings=new Map(), initializers=[];
+const showError=error=>document.getElementById('error').textContent=error.message;
+window.addEventListener('error',event=>showError(event.error || new Error(event.message)));
+function getObject(id){const element=objects.get(id);if(!element)throw new Error('Unknown object: '+id);if(element.dataset.kind!=='Editable-Text-Box')throw new Error('Set-Var requires an Editable-Text-Box: '+id);return element}
+function refresh(){for(const properties of bindings.values())for(const update of properties.values())update()}
+function setup(element,behaviors){
+  if(behaviors.includes('DropdownMenu')){const summary=document.createElement('summary');summary.textContent='Menu';element.append(summary);element.stuText=summary}
+  if(behaviors.includes('Tooltip')){element.tabIndex=0}
+  if(behaviors.includes('CircularProgress')){element.setAttribute('role','progressbar')}
+  if(behaviors.includes('Loading'))element.setAttribute('role','status');
+  if(behaviors.includes('Toast'))element.setAttribute('role','status');
+  if(behaviors.includes('SearchInput'))element.setAttribute('aria-label','Search');
+}
+function setProperty(element,property,value){
+  let entries=bindings.get(element);if(!entries){entries=new Map();bindings.set(element,entries)}
+  let initial=true;
+  const update=()=>{
+    const result=value();
+    if(property==='Text'){
+      if(element.dataset.kind==='Editable-Text-Box'){if(initial)element.value=result}
+      else {if(!element.stuText){element.stuText=document.createElement('span');element.prepend(element.stuText)}element.stuText.textContent=result}
+      if(element.dataset.presets.split(' ').includes('Tooltip'))element.title=result;
+    }else if(Object.hasOwn(properties,property))element.style[properties[property]]=result;
+    else if(property==='Placeholder')element.placeholder=result;
+    else if(property==='Title')element.title=result;
+    else if(property==='Checked')element.checked=Boolean(result);
+    else if(property==='Duration'){const duration=Number(result);if(!Number.isFinite(duration)||duration<0)throw new Error('Duration must be a non-negative number of milliseconds');element.stuDuration=duration}
+    else if(property==='Value'||property==='Max'){
+      if(element.dataset.presets.split(' ').includes('CircularProgress')){
+        element.setAttribute(property==='Value'?'aria-valuenow':'aria-valuemax',result);
+        const current=Number(element.getAttribute('aria-valuenow')||0),max=Number(element.getAttribute('aria-valuemax')||100);
+        const percent=max>0?Math.max(0,Math.min(100,current/max*100)):0;
+        element.style.background='radial-gradient(closest-side, white 70%, transparent 72%), conic-gradient(#2563eb '+percent+'%, #e2e8f0 0)';
+      }else element[property.toLowerCase()]=result;
+    }
+    initial=false;
+  };
+  entries.set(property,update);
+}
+try {${code}
+refresh();
+for(const initialize of initializers)initialize();
+refresh();
+for(const element of objects.values())if(element.dataset.presets.split(' ').includes('Toast'))setTimeout(()=>{element.hidden=true},element.stuDuration===undefined?5000:element.stuDuration);
+} catch(error){showError(error);}</script></body></html>`;
 }
 module.exports = { createPreview };

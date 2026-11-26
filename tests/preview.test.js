@@ -1,0 +1,184 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { parse } = require('../src/parser');
+const { createPreview } = require('../src/preview');
+const { presets } = require('../src/presets');
+
+function render(source) {
+  const html = createPreview(parse(source));
+  const elements = [];
+  class Element {
+    constructor(tag) {
+      this.tagName = tag;
+      this.children = [];
+      this.dataset = {};
+      this.style = {};
+      this.attributes = {};
+      this.listeners = {};
+    }
+    append(element) {
+      this.children.push(element);
+    }
+    prepend(element) {
+      this.children.unshift(element);
+    }
+    setAttribute(name, value) {
+      this.attributes[name] = String(value);
+    }
+    getAttribute(name) {
+      return this.attributes[name] ?? null;
+    }
+    addEventListener(name, callback) {
+      this.listeners[name] = callback;
+    }
+    click() {
+      this.listeners.click?.();
+    }
+  }
+  const app = new Element('main');
+  const error = new Element('pre');
+  const document = {
+    createElement(tag) {
+      const element = new Element(tag);
+      elements.push(element);
+      return element;
+    },
+    getElementById(id) {
+      return id === 'app' ? app : error;
+    },
+  };
+  const timers = [];
+  const script = html.match(/<script nonce="[^"]+">([\s\S]*)<\/script>/)[1];
+  vm.runInNewContext(script, {
+    document,
+    window: { addEventListener() {} },
+    setTimeout(callback, delay) {
+      timers.push({ callback, delay });
+    },
+  });
+  assert.equal(error.textContent, undefined, error.textContent);
+  return {
+    html,
+    elements,
+    timers,
+    get: (id) => elements.find((element) => element.id === id),
+  };
+}
+
+test('interactive example supports smart quotes, editing, clicks and interpolation', () => {
+  const source = fs
+    .readFileSync(
+      path.join(__dirname, '..', 'examples', 'interactive.stu'),
+      'utf8',
+    )
+    .replace(/"([^"]*)"/g, '“$1”');
+  const { get } = render(source);
+  const label = get('Name_2'),
+    input = get('Name_3'),
+    sidebar = get('Name_4');
+  assert.equal(label.children[0].textContent, 'hi this is my website');
+  assert.equal(input.value, 'Type here');
+  assert.equal(sidebar.children[0].textContent, 'You Typed ');
+  label.click();
+  assert.equal(label.children[0].textContent, 'you clicked me');
+  input.value = 'StuLang';
+  input.listeners.input();
+  input.click();
+  assert.equal(input.value, 'StuLang');
+  assert.equal(sidebar.children[0].textContent, 'You Typed StuLang');
+});
+
+test('presets stack in order below header modifiers and explicit properties', () => {
+  const { get } = render(`View; FSA; Home: (
+    Object; Button; Primary; Danger; Rounded; Color(Blue); Custom(Bg="orange"; Round=12px); Submit: (
+      !Text = "Go":
+      !Background = "purple":
+    ):
+  )::`);
+  assert.equal(get('Submit').style.background, 'purple');
+  assert.equal(get('Submit').style.color, 'Blue');
+  assert.equal(get('Submit').style.borderRadius, '12px');
+  assert.equal(get('Submit').style.padding, '12px 20px');
+});
+
+test('User-Text updates its bound variable while typing', () => {
+  const { get } = render(`View; FSA; Home: (
+    Object; Editable-Text-Box; Input: (
+      !Text = "Initial":
+      Set text = User-Text:
+    ):
+    Object; Text-Box; Output: ( !Text = "**text**": ):
+  )::`);
+  assert.equal(get('Output').children[0].textContent, 'Initial');
+  get('Input').value = 'Changed';
+  get('Input').listeners.input();
+  assert.equal(get('Output').children[0].textContent, 'Changed');
+});
+
+test('text bindings can refer to variables declared after a view', () => {
+  const { get } = render(`View; FSA; Home: (
+    Object; Text-Box; Label: ( !Text = "**message**": ):
+  )::
+  Var message = "Hello":`);
+  assert.equal(get('Label').children[0].textContent, 'Hello');
+});
+
+test('unknown and incompatible presets report useful errors', () => {
+  assert.throws(
+    () =>
+      createPreview(
+        parse('View; FSA; V: ( Object; Button; Primery; B: ( ): )::'),
+      ),
+    /Unknown preset: Primery.*Primary/,
+  );
+  assert.throws(
+    () =>
+      createPreview(
+        parse('View; FSA; V: ( Object; Text-Box; PasswordInput; B: ( ): )::'),
+      ),
+    /PasswordInput.*Editable-Text-Box.*Text-Box/,
+  );
+});
+
+test('behavioral presets preserve text, attributes, events and nested objects', () => {
+  const { get, timers } = render(`View; FSA; Home: (
+    Object; Editable-Text-Box; PasswordInput; Password: ( !Placeholder = "Secret": ):
+    Object; Editable-Text-Box; NumberInput; Amount: ( ):
+    Object; Editable-Text-Box; SearchInput; Search: ( ):
+    Object; CheckBox; Toggle; Switch: ( !Checked = True: ):
+    Object; Container; DropdownMenu; Menu: (
+      !Text = "Options":
+      Object; Text-Box; Child: ( !Text = "Child": ):
+    ):
+    Object; Progress; CircularProgress; Progress1: ( !Max = 200: !Value = 50: ):
+    Object; Text-Box; Toast; Notice: ( !Text = "Done": !Duration = 1500: ):
+  )::`);
+  assert.equal(get('Password').attributes.type, 'password');
+  assert.equal(get('Password').placeholder, 'Secret');
+  assert.equal(get('Amount').attributes.type, 'number');
+  assert.equal(get('Search').attributes.type, 'search');
+  assert.equal(get('Switch').attributes.role, 'switch');
+  assert.equal(get('Switch').checked, true);
+  assert.equal(get('Menu').children[0].textContent, 'Options');
+  assert.equal(get('Menu').children[1], get('Child'));
+  assert.equal(get('Progress1').attributes['aria-valuenow'], '50');
+  assert.match(get('Progress1').style.background, /25%/);
+  assert.equal(timers[0].delay, 1500);
+  timers[0].callback();
+  assert.equal(get('Notice').hidden, true);
+});
+
+test('every registered preset can be resolved for a compatible object', () => {
+  for (const [name, preset] of Object.entries(presets)) {
+    const type = preset.types?.[0] || 'Text-Box';
+    assert.doesNotThrow(
+      () => render(`View; FSA; V: ( Object; ${type}; ${name}; Item: ( ): )::`),
+      name,
+    );
+  }
+});
