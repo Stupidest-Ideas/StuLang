@@ -345,6 +345,33 @@ Object; SideBar; SidebarNav; Menu: ():
 
 Supported `!` properties are `Text`, `Placeholder`, `Value`, `Max`, `Checked`, `Title`, `Duration`, and any entry in the styling-property registry.
 
+### Page navigation
+
+Navigation works in preview events and functions:
+
+```stu
+View; FSA; Home: (
+    Object; Button; About: (
+        !Text = "About":
+        ?Clicked > Navigate("about.stu"): <
+    ):
+)::
+```
+
+| Call                              | Effect                            |
+| --------------------------------- | --------------------------------- |
+| `Navigate("about.stu")`           | Open another StuLang page         |
+| `Navigate("https://example.com")` | Open an external website          |
+| `Navigate.Back()`                 | Go back                           |
+| `Navigate.Forward()`              | Go forward                        |
+| `Navigate.Reload()`               | Reload the current page           |
+| `Navigate.NewTab("about.stu")`    | Open a page in a new tab          |
+| `Navigate.Replace("home.stu")`    | Replace the current history entry |
+
+Local paths are relative to the current page. `STU run` serves `.stu` pages in the starting file's directory and its subdirectories; the starting page is loaded when the command starts, and linked pages are loaded on request. Restart to pick up edits to the starting page. For compiled HTML, compile each linked `.stu` file separately to the corresponding `.html` path (for example, `about.stu` to `about.html` alongside the current output). Browsers may block new tabs without a user action.
+
+In the VS Code preview, local pages open in the preview using their current editor contents, including unsaved edits; new tabs open as separate preview panels. External HTTP(S) sites open in the default browser and do not become part of the preview's history. Query strings and fragments are supported for browser paths but not local VS Code preview paths. Only navigate to trusted pages.
+
 ## Presets
 
 Object headers accept case-sensitive, built-in presets without imports. Presets stack from left to right; later presets override earlier ones, header modifiers override presets, and explicit properties override both.

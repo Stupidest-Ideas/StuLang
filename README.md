@@ -77,6 +77,7 @@ The VS Code preview, `STU run`, and `STU compile`/`STU build` execute the same b
 - Editable input text, live `User-Text` bindings, `Set-Var`, `Clicked`, `Hovered`, and `Unhovered` handlers, `Text`, `Placeholder`, `Value`, `Max`, `Checked`, `Title`, and `Duration`.
 - FSA views, 25 named position anchors, custom percentage/pixel coordinates, offsets, grid cells, fill/auto/fixed/sticky modes, CSS properties and header modifiers, 10 preset groups, behavioral presets, and custom presets.
 - Browser JavaScript through `JS.Run_JS`, with StuLang-visible variable bindings and shared JavaScript declarations.
+- Navigation between StuLang pages and to external websites, including history, reload, and new tabs.
 
 Unsupported constructs can be accepted by the parser but fail with an explicit unsupported-preview diagnostic. `Print`, conditions, loops, imports, async/await, try/catch/finally, throw, maps, indexed access, compound assignment, and postfix updates are not implemented as a complete browser runtime feature set. JavaScript runs in the browser with the preview's content security policy, not under Node.js. Only run code you trust.
 
@@ -85,7 +86,7 @@ Unsupported constructs can be accepted by the parser but fail with an explicit u
 ```sh
 npm ci
 npm run check
-node --test tests\preview.test.js
+node --test tests\preview.test.js tests\navigation.test.js
 npm run format:check
 npm run format
 npm run extension:prepare

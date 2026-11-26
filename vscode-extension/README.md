@@ -21,4 +21,6 @@ Supported objects are `Text-Box`, `Button`, `Editable-Text-Box`, `SideBar`, `Con
 
 Supported properties include text, placeholders, checkbox state, progress values, duration, tooltip title, and the documented CSS styling registry. Browser JavaScript blocks use `JS.Run_JS`. Valid parser syntax does not guarantee preview execution support; unsupported constructs fail explicitly.
 
+`Navigate("about.stu")` opens another file relative to the current page, including unsaved editor changes. `Navigate.Back()`, `Navigate.Forward()`, `Navigate.Reload()`, `Navigate.NewTab(...)`, and `Navigate.Replace(...)` control preview navigation; HTTP(S) websites open in the default browser.
+
 The language icon works with compatible themes such as Seti. Other themes may override it.

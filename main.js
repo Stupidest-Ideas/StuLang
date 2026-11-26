@@ -29,18 +29,61 @@ function openBrowser(url) {
   });
 }
 
-function runPreview(html, port, open) {
+function runPreview(html, filename, port, open) {
+  const root = fs.realpathSync(path.dirname(path.resolve(filename)));
   const server = http.createServer((request, response) => {
-    if (request.url !== '/' || !['GET', 'HEAD'].includes(request.method)) {
+    if (!['GET', 'HEAD'].includes(request.method)) {
       response.writeHead(404);
       response.end('Not found');
+      return;
+    }
+    let page = html;
+    try {
+      const pathname = decodeURIComponent(
+        new URL(request.url, 'http://localhost').pathname,
+      );
+      if (pathname !== '/') {
+        if (!pathname.toLowerCase().endsWith('.html'))
+          throw Object.assign(new Error('Not found'), { code: 'ENOENT' });
+        const source = path.resolve(
+          root,
+          '.' + pathname.replace(/\.html$/i, '.stu'),
+        );
+        const relative = path.relative(root, source);
+        if (
+          relative.startsWith('..' + path.sep) ||
+          relative === '..' ||
+          path.isAbsolute(relative)
+        )
+          throw Object.assign(new Error('Not found'), { code: 'ENOENT' });
+        const real = fs.realpathSync(source);
+        const realRelative = path.relative(root, real);
+        if (
+          realRelative.startsWith('..' + path.sep) ||
+          realRelative === '..' ||
+          path.isAbsolute(realRelative)
+        )
+          throw Object.assign(new Error('Not found'), { code: 'ENOENT' });
+        page = createPreview(
+          parse(fs.readFileSync(real, 'utf8'), { filename: real }),
+        );
+      }
+    } catch (error) {
+      const status =
+        error.code === 'ENOENT' ? 404 : error instanceof URIError ? 400 : 500;
+      response.writeHead(status, {
+        'Content-Type': 'text/plain; charset=utf-8',
+      });
+      response.end(
+        status === 404 ? 'Not found' : `${error.name}: ${error.message}`,
+      );
       return;
     }
     response.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
     });
-    response.end(request.method === 'HEAD' ? undefined : html);
+    response.end(request.method === 'HEAD' ? undefined : page);
   });
   server.on('error', (error) => {
     console.error(`${error.name}: ${error.message}`);
@@ -119,7 +162,7 @@ Execution supports the same subset as the VS Code preview.`,
         : parse(source, { filename });
     if (['compile', 'build', 'run'].includes(command)) {
       const html = createPreview(result);
-      if (command === 'run') return runPreview(html, port, open);
+      if (command === 'run') return runPreview(html, filename, port, open);
       const target = path.resolve(
         output || path.join('dist', path.parse(filename).name + '.html'),
       );

@@ -9,8 +9,8 @@ const { parse } = require('../src/parser');
 const { createPreview } = require('../src/preview');
 const { presets, POSITIONS } = require('../src/presets');
 
-function render(source) {
-  const html = createPreview(parse(source));
+function render(source, options = {}) {
+  const html = createPreview(parse(source), options);
   const elements = [];
   class Element {
     constructor(tag) {
@@ -56,7 +56,8 @@ function render(source) {
   const script = html.match(/<script nonce="[^"]+">([\s\S]*)<\/script>/)[1];
   vm.runInNewContext(script, {
     document,
-    window: { addEventListener() {} },
+    window: options.window || { addEventListener() {} },
+    acquireVsCodeApi: options.acquireVsCodeApi,
     setTimeout(callback, delay) {
       timers.push({ callback, delay });
     },
@@ -70,6 +71,79 @@ function render(source) {
     get: (id) => elements.find((element) => element.id === id),
   };
 }
+
+test('navigation actions use browser history and map local pages to HTML', () => {
+  const calls = [];
+  const window = {
+    addEventListener() {},
+    history: {
+      back: () => calls.push(['back']),
+      forward: () => calls.push(['forward']),
+    },
+    location: {
+      assign: (value) => calls.push(['assign', value]),
+      replace: (value) => calls.push(['replace', value]),
+      reload: () => calls.push(['reload']),
+    },
+    open: (...args) => calls.push(['open', ...args]),
+  };
+  const { get, error } = render(
+    `View; FSA; Home: (
+    Object; Button; Go: ( ?Clicked > Navigate("about.stu"): < ):
+    Object; Button; Web: ( ?Clicked > Navigate("https://example.com"): < ):
+    Object; Button; Back: ( ?Clicked > Navigate.Back(): < ):
+    Object; Button; Forward: ( ?Clicked > Navigate.Forward(): < ):
+    Object; Button; Reload: ( ?Clicked > Navigate.Reload(): < ):
+    Object; Button; Tab: ( ?Clicked > Navigate.NewTab("pages/about.stu?x=1#top"): < ):
+    Object; Button; Replace: ( ?Clicked > Navigate.Replace("home.stu"): < ):
+    Object; Button; Invalid: ( ?Clicked > Navigate("javascript:alert(1)"): < ):
+  )::`,
+    { window },
+  );
+  for (const id of ['Go', 'Web', 'Back', 'Forward', 'Reload', 'Tab', 'Replace'])
+    get(id).click();
+  assert.deepEqual(calls, [
+    ['assign', 'about.html'],
+    ['assign', 'https://example.com'],
+    ['back'],
+    ['forward'],
+    ['reload'],
+    ['open', 'pages/about.html?x=1#top', '_blank', 'noopener'],
+    ['replace', 'home.html'],
+  ]);
+  get('Invalid').click();
+  assert.match(error.textContent, /only supports/);
+  assert.throws(
+    () => createPreview(parse('Navigate.Back("wrong"):')),
+    /Preview does not support/,
+  );
+  assert.throws(
+    () => createPreview(parse('Navigate.Unknown():')),
+    /Preview does not support/,
+  );
+});
+
+test('webview navigation sends actions to the extension', () => {
+  const messages = [];
+  const { get } = render(
+    `View; FSA; Home: (
+    Object; Button; Next: ( ?Clicked > Navigate("about.stu"): < ):
+    Object; Button; Back: ( ?Clicked > Navigate.Back(): < ):
+  )::`,
+    {
+      webview: true,
+      acquireVsCodeApi: () => ({
+        postMessage: (message) => messages.push(message),
+      }),
+    },
+  );
+  get('Next').click();
+  get('Back').click();
+  assert.deepEqual(JSON.parse(JSON.stringify(messages)), [
+    { type: 'navigate', action: 'go', target: 'about.stu' },
+    { type: 'navigate', action: 'Back' },
+  ]);
+});
 
 test('interactive example supports smart quotes, editing, clicks and interpolation', () => {
   const source = fs

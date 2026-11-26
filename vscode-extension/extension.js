@@ -1,5 +1,6 @@
 'use strict';
 const vscode = require('vscode');
+const path = require('node:path');
 const { parse } = require('./toolchain/parser');
 const { createPreview } = require('./toolchain/preview');
 
@@ -46,6 +47,82 @@ function activate(context) {
     }
     return document;
   }
+  function preview(document, ast) {
+    const html = createPreview(ast, { webview: true });
+    const panel = vscode.window.createWebviewPanel(
+      'stulang.preview',
+      'StuLang Preview',
+      vscode.ViewColumn.Beside,
+      { enableScripts: true, localResourceRoots: [] },
+    );
+    const history = [document.uri];
+    let index = 0;
+    panel.webview.html = html;
+    async function load(uri) {
+      const next = await vscode.workspace.openTextDocument(uri);
+      return createPreview(parse(next.getText(), { filename: next.fileName }), {
+        webview: true,
+      });
+    }
+    let pending = Promise.resolve();
+    panel.webview.onDidReceiveMessage((message) => {
+      pending = pending
+        .then(async () => {
+          if (message.type !== 'navigate') return;
+          const { action, target } = message;
+          if (['Back', 'Forward', 'Reload'].includes(action)) {
+            const next =
+              index + (action === 'Back' ? -1 : action === 'Forward' ? 1 : 0);
+            if (next < 0 || next >= history.length) return;
+            const html = await load(history[next]);
+            index = next;
+            panel.webview.html = html;
+            return;
+          }
+          if (
+            !['go', 'NewTab', 'Replace'].includes(action) ||
+            typeof target !== 'string'
+          )
+            throw new Error('Invalid navigation request');
+          if (/^https?:\/\//i.test(target)) {
+            const url = new URL(target);
+            if (!['http:', 'https:'].includes(url.protocol))
+              throw new Error('Invalid website URL');
+            if (!(await vscode.env.openExternal(vscode.Uri.parse(url.href))))
+              throw new Error('Could not open website: ' + target);
+            return;
+          }
+          if (
+            !/\.stu$/i.test(target) ||
+            path.isAbsolute(target) ||
+            target.startsWith('//')
+          )
+            throw new Error('Navigate requires a relative .stu path');
+          if (history[index].scheme !== 'file')
+            throw new Error('Navigate requires a file-based StuLang page');
+          const uri = vscode.Uri.file(
+            path.resolve(path.dirname(history[index].fsPath), target),
+          );
+          if (action === 'NewTab') {
+            const next = await vscode.workspace.openTextDocument(uri);
+            preview(next, parse(next.getText(), { filename: next.fileName }));
+            return;
+          }
+          const html = await load(uri);
+          if (action === 'Replace') history[index] = uri;
+          else {
+            history.splice(index + 1);
+            history.push(uri);
+            index++;
+          }
+          panel.webview.html = html;
+        })
+        .catch((error) => {
+          vscode.window.showErrorMessage(error.message);
+        });
+    });
+    context.subscriptions.push(panel);
+  }
   context.subscriptions.push(
     diagnostics,
     vscode.commands.registerCommand('stulang.run', () => {
@@ -54,15 +131,7 @@ function activate(context) {
       const ast = validate(document);
       if (!ast) return;
       try {
-        const html = createPreview(ast);
-        const panel = vscode.window.createWebviewPanel(
-          'stulang.preview',
-          'StuLang Preview',
-          vscode.ViewColumn.Beside,
-          { enableScripts: true, localResourceRoots: [] },
-        );
-        panel.webview.html = html;
-        context.subscriptions.push(panel);
+        preview(document, ast);
       } catch (error) {
         vscode.window.showErrorMessage(error.message);
       }

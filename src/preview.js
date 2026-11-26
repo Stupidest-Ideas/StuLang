@@ -4,7 +4,7 @@ const { randomBytes } = require('node:crypto');
 const { properties, resolvePreset, POSITIONS } = require('./presets');
 
 // A deliberately small browser backend. Reject unsupported syntax explicitly.
-function createPreview(ast) {
+function createPreview(ast, options = {}) {
   let context = null;
   let contextKind = null;
   const implicit = new Set(),
@@ -192,6 +192,34 @@ function createPreview(ast) {
           return fail(node);
         return `(${expression(node.left)} = ${expression(node.right)})`;
       case 'CallExpression':
+        if (
+          node.callee.type === 'Identifier' &&
+          node.callee.name === 'Navigate'
+        ) {
+          if (node.arguments.length !== 1) return fail(node);
+          return `navigate("go", ${expression(node.arguments[0])})`;
+        }
+        if (
+          node.callee.type === 'MemberExpression' &&
+          !node.callee.computed &&
+          node.callee.object.type === 'Identifier' &&
+          node.callee.object.name === 'Navigate'
+        ) {
+          const method = node.callee.property;
+          const counts = {
+            Back: 0,
+            Forward: 0,
+            Reload: 0,
+            NewTab: 1,
+            Replace: 1,
+          };
+          if (
+            !Object.hasOwn(counts, method) ||
+            node.arguments.length !== counts[method]
+          )
+            return fail(node);
+          return `navigate(${literal(method)}, ${node.arguments.map(expression).join(',')})`;
+        }
         if (node.callee.name === 'Set-Var') {
           const [target, object, field] = node.arguments;
           if (
@@ -535,6 +563,29 @@ const properties=${literal(properties)};
 const objects=new Map(), bindings=new Map(), initializers=[];
 const showError=error=>document.getElementById('error').textContent=error.message;
 window.addEventListener('error',event=>showError(event.error || new Error(event.message)));
+${options.webview ? `const vscode=acquireVsCodeApi();` : ''}
+function navigate(action,target){
+  if(action==='go'||action==='NewTab'||action==='Replace'){
+    if(typeof target!=='string'||!target.trim())throw new Error('Navigate requires a non-empty destination string');
+    if(/^[a-z][a-z0-9+.-]*:/i.test(target)){
+      if(!/^https?:\\/\\//i.test(target))throw new Error('Navigate only supports .stu paths and HTTP(S) URLs');
+    }else if(!/\\.stu(?:[?#].*)?$/i.test(target)||target.startsWith('//')){
+      throw new Error('Navigate requires a .stu path or HTTP(S) URL');
+    }
+  }
+  ${
+    options.webview
+      ? `vscode.postMessage({type:'navigate',action,target});`
+      : `
+  if(action==='Back')return window.history.back();
+  if(action==='Forward')return window.history.forward();
+  if(action==='Reload')return window.location.reload();
+  const destination=/^https?:\\/\\//i.test(target)?target:target.replace(/\\.stu(?=([?#]|$))/i,'.html');
+  if(action==='NewTab')window.open(destination,'_blank','noopener');
+  else if(action==='Replace')window.location.replace(destination);
+  else window.location.assign(destination);`
+  }
+}
 function getObject(id){const element=objects.get(id);if(!element)throw new Error('Unknown object: '+id);if(element.dataset.kind!=='Editable-Text-Box')throw new Error('Set-Var requires an Editable-Text-Box: '+id);return element}
 function refresh(){for(const properties of bindings.values())for(const update of properties.values())update()}
 function setup(element,behaviors){
