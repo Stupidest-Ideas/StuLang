@@ -10,7 +10,7 @@ JS.Run_JS {
 }
 
 View; FSA; CoinFlip: (
-    Object; Text-Box; MS(60%); Default; Result: (
+    Object; Text-Box; MS(0%); Default; Result: (
         !Text = "**displayResult**":
     ):
     Object; Button; BMS(30%); Rounded; Flip: (
