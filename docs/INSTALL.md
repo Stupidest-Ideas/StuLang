@@ -1,4 +1,4 @@
-# Install and run StuLang 1.0
+# Install and run StuLang 26.40.0
 
 ## Windows executable (no Node.js required)
 
@@ -67,7 +67,7 @@ Install VS Code 1.85 or newer. From the repository root:
 
 ```sh
 npm run extension:package
-code --install-extension stulang-v1.vsix --force
+code --install-extension stulang-26.40.0.vsix --force
 ```
 
 Packaging copies the current toolchain and icon, installs extension dependencies, and downloads the VS Code packaging tool using `npx`. Internet access and a current Node.js LTS release are recommended.

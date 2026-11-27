@@ -4,10 +4,25 @@ const editorPane = document.getElementById('EditorPane');
 const resultPane = document.getElementById('ResultPane');
 const status = document.getElementById('Status');
 const copy = document.getElementById('Copy');
-const docs = document.createElement('a');
-docs.href = 'docs.html';
-docs.textContent = 'Documentation';
-document.getElementById('Toolbar').append(docs);
+const download = document.getElementById('Download');
+const docsPane = document.getElementById('DocumentationPane');
+const docs = document.createElement('iframe');
+docs.title = 'StuLang documentation';
+docs.setAttribute('sandbox', 'allow-same-origin');
+docs.srcdoc = window.StuLang.documentation;
+docsPane.append(docs);
+docs.addEventListener('load', () => {
+  docs.contentDocument.addEventListener('click', (event) => {
+    const link = event.target.closest('a');
+    if (link?.getAttribute('href') === 'index.html') {
+      event.preventDefault();
+      location.hash = 'playground';
+    } else if (link?.getAttribute('href') === 'docs.html') {
+      event.preventDefault();
+      docs.contentWindow.scrollTo(0, 0);
+    }
+  });
+});
 const label = document.createElement('label');
 label.htmlFor = 'source';
 label.textContent = 'StuLang code';
@@ -55,11 +70,15 @@ function compile() {
     output.value = compiled;
     frame.srcdoc = compiled;
     copy.disabled = false;
+    download.disabled = false;
     status.textContent = 'Compiled. Preview and HTML are up to date.';
     status.dataset.error = 'false';
   } catch (error) {
     compiled = '';
     copy.disabled = true;
+    download.disabled = true;
+    output.value = '';
+    frame.srcdoc = '';
     status.textContent = error.message;
     status.dataset.error = 'true';
   }
@@ -69,6 +88,7 @@ let liveCompileTimer;
 editor.on('change', () => {
   compiled = '';
   copy.disabled = true;
+  download.disabled = true;
   status.dataset.error = 'false';
   status.textContent = 'Typing… preview updates automatically.';
   clearTimeout(liveCompileTimer);
@@ -98,5 +118,37 @@ copy.addEventListener('click', async () => {
     status.textContent = 'HTML selected. Press Ctrl+C (or Cmd+C) to copy.';
   }
 });
+download.addEventListener('click', () => {
+  if (!compiled) return;
+  const url = URL.createObjectURL(new Blob([compiled], { type: 'text/html' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'stulang-program.html';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+function showPage() {
+  const reading = location.hash === '#documentation';
+  docsPane.hidden = !reading;
+  document.getElementById('Workspace').hidden = reading;
+  status.hidden = reading;
+  for (const id of ['Compile', 'Copy', 'Download'])
+    document.getElementById(id).hidden = reading;
+  document
+    .getElementById('ShowDocs')
+    .setAttribute('aria-pressed', String(reading));
+  document
+    .getElementById('ShowPlayground')
+    .setAttribute('aria-pressed', String(!reading));
+  if (!reading) editor.refresh();
+}
+document.getElementById('ShowDocs').addEventListener('click', () => {
+  location.hash = 'documentation';
+});
+document.getElementById('ShowPlayground').addEventListener('click', () => {
+  location.hash = 'playground';
+});
+window.addEventListener('hashchange', showPage);
+showPage();
 showTab(false);
 compile();

@@ -376,8 +376,10 @@ class Parser {
       if (
         op === '>' &&
         left.type === 'CallExpression' &&
-        left.callee.type === 'MemberExpression' &&
-        left.callee.object.name === 'Time'
+        ((left.callee.type === 'MemberExpression' &&
+          left.callee.object.name === 'Time') ||
+          (left.callee.type === 'Identifier' &&
+            left.callee.name.startsWith('On-')))
       )
         break;
       this.take();

@@ -1,4 +1,4 @@
-# StuLang for VS Code 1.0
+# StuLang for VS Code 26.40.0
 
 Language tools for `.stu` files using View/Object syntax. Requires VS Code 1.85 or newer.
 
@@ -11,7 +11,7 @@ Language tools for `.stu` files using View/Object syntax. Requires VS Code 1.85 
 
 ## Install and run
 
-From the repository root, run `npm ci` and `npm run extension:package`. Select **Extensions: Install from VSIX...** in VS Code and choose `stulang-v1.vsix`. Reload if prompted.
+From the repository root, run `npm ci` and `npm run extension:package`. Select **Extensions: Install from VSIX...** in VS Code and choose `stulang-26.40.0.vsix`. Reload if prompted.
 
 Open a `.stu` file and click the play button, use **StuLang: Run File**, or press **Ctrl+F5** (**Cmd+F5** on macOS). Run again after editing to restart the preview; unsaved changes are included.
 

@@ -15,3 +15,12 @@ Initial version 1.0 release of the current View/Object language tools.
 - Consistent formatting and version 1.0.0 package metadata.
 
 A syntax/runtime feature matrix is documented in `docs/LANGUAGE.md`. A complete general-purpose runtime and semantic validator are not included; browser execution is intentionally limited to the documented preview subset.
+
+# 26.40.0 update
+
+- Fixed text alignment for flex-based presets and normalized CSS keyword values.
+- Added typography, sizing, borders, spacing, flex/grid, pointer and visibility properties.
+- Implemented object properties, state, positioning, dynamic children, styles, animations,
+  external events, reactive bindings, groups, and geometry queries in the shared browser runtime.
+- Added an executable object API example, compiler checks, and a browser regression fixture.
+- Prepared extension/playground rebuilds while retaining release version 26.40.0.

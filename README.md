@@ -1,4 +1,4 @@
-# StuLang 1.0
+# StuLang 26.40.0
 
 StuLang is an experimental language with a Node.js lexer, AST parser, syntax checker, and a VS Code extension with interactive previews.
 
@@ -26,7 +26,7 @@ node main.js --version
 node main.js check examples/hello.stu
 ```
 
-The version is `1.0.0`. The check command reports `syntax OK`.
+The version is `26.40.0`. The check command reports `syntax OK`.
 
 To make the `STU` and `stulang` commands available globally, run `npm link` in the project folder. For example, run `STU check examples/hello.stu`.
 
@@ -36,7 +36,7 @@ Requires VS Code 1.85 or newer. Build and install the extension:
 
 ```sh
 npm run extension:package
-code --install-extension stulang-v1.vsix --force
+code --install-extension stulang-26.40.0.vsix --force
 ```
 
 Packaging requires internet access and a current Node.js LTS release. If `code` is not available, use **Extensions: Install from VSIX...** in VS Code's Command Palette and select the generated package. Reload VS Code if prompted. If the older local 2.0.0 extension is installed, use `--force` or uninstall it first.
@@ -49,8 +49,58 @@ Try [hello.stu](examples/hello.stu), [coinflip.stu](examples/coinflip.stu), and 
 
 - [Language reference](docs/LANGUAGE.md): feature names and code examples.
 - [Install and run guide](docs/INSTALL.md): detailed commands and troubleshooting.
-- [Changelog](CHANGELOG.md): version 1.0 release scope.
+- [Changelog](CHANGELOG.md): version 26.40.0 release scope.
 - [VS Code extension](vscode-extension/README.md): editor support.
+
+## Alignment, properties, and object commands (26.40.0)
+
+`!Alignment = Center:` now centers text in flex-based styles such as `Bar`.
+`!Text-Align` is its alias. Use `MS` or `Center(ObjectName)` to position the
+whole object. `!Vertical-Align = Middle:` centers a container's contents vertically.
+
+```stu
+View; FSA; Home: (
+    Object; Container; Bar; Title: (
+        !Text = "Welcome":
+        !Alignment = Center:
+        !Min-Height = 50px:
+    ):
+    Object; Button; Primary; PlayButton: (!Text = "Start Game":):
+)::
+On-Click(PlayButton) >
+    Text(PlayButton; "Playing!"):
+    Animate(PlayButton; Bounce; 1s):
+<
+```
+
+The shared browser runtime supports the requested typography, size limits,
+border sides, spacing, flex/grid, pointer and visibility properties, plus object
+getters/setters, state, positioning, cloning, child management, styles, animations,
+external events, reactive bindings, groups, and geometry queries. See the
+[complete property and object API reference](docs/LANGUAGE.md#object-api-26400)
+for signatures and behavior, and try [object-api.stu](examples/object-api.stu).
+
+After declaring objects, call `Text(PlayButton; "Start Game")` to set a property
+or `Var text = Text(PlayButton)` to read it. Commands also work inside functions
+and events. Bindings refresh after StuLang event handlers; input value and checkbox
+bindings update their variables in both directions.
+
+### Recompile version 26.40.0
+
+```sh
+npm run release:prepare
+npm run extension:package
+code --install-extension stulang-26.40.0.vsix --force
+```
+
+`release:prepare` runs the Node regression suite, copies the current compiler and
+object runtime into the extension, and rebuilds the offline playground. It also
+generates `dist/object-api-test.html`: open it in a browser to run the object API
+regressions (an empty error area and `document.body.dataset.testStatus === "passed"`
+indicate success). The Node suite compiles this fixture; browser execution checks
+the DOM, native controls, animations, events, and geometry. Packaging creates a
+fresh VSIX with the same **26.40.0** version. Use `npm run package:win` to rebuild
+the Windows executable separately.
 
 ## CLI commands
 
@@ -67,7 +117,7 @@ Run `node main.js run examples/coinflip.stu` to open a browser preview, or `node
 
 Use `.stu` files. Legacy `.dl` files are also accepted by the CLI. Errors include filename, line, and column and return a nonzero exit status.
 
-## What version 1.0 supports
+## What version 26.40.0 supports
 
 ### Language and parser
 
@@ -110,8 +160,19 @@ JavaScript uses CommonJS without transpilation. Acorn tokenizes embedded JavaScr
 
 [src](src) contains the maintained implementation; [main.js](main.js) is the CLI. The root [lexer.js](lexer.js) is a legacy reference prototype. The extension toolchain is generated from the maintained source using `extension:prepare`.
 
-Dependencies, generated toolchain copies, and VSIX packages are ignored by Git. Build a fresh `stulang-v1.vsix` for distribution; older local VSIX files are not version 1.0 release artifacts. No open-source license has been selected.
+Dependencies, generated toolchain copies, and VSIX packages are ignored by Git. Build a fresh `stulang-26.40.0.vsix` for distribution; older local VSIX files are not version 26.40.0 release artifacts. No open-source license has been selected.
 
 ### Stackable appearance presets
 
 Combine styles in headers, for example `Object; Container; MS(80%); Bar, Navbar, Rounded; Navigation: (...)`. Styles apply left to right, and positioning stays independent. The [style catalog](docs/LANGUAGE.md#stackable-style-catalog) lists colors, borders, shadows, typography, surfaces, sizes, hover effects, and animations.
+
+### Offline playground and documentation
+
+Run `npm run playground:build`, then open [dist/playground/index.html](dist/playground/index.html).
+This single HTML file includes the compiler, syntax editor, preview, and complete documentation;
+it works offline and can be copied or shared on its own. Use Documentation and Playground to
+switch views, and Download HTML to save your compiled program.
+
+The shell is authored in [playground/playground.stu](playground/playground.stu) and compiled
+with the StuLang compiler before the build embeds the editor, browser integration, styles,
+and repository guides. Rebuild after changing the source or guides.

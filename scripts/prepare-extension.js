@@ -4,7 +4,13 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const target = path.join(root, 'vscode-extension', 'toolchain');
 fs.mkdirSync(target, { recursive: true });
-for (const name of ['lexer.js', 'parser.js', 'presets.js', 'preview.js'])
+for (const name of [
+  'lexer.js',
+  'parser.js',
+  'presets.js',
+  'preview.js',
+  'object-runtime.js',
+])
   fs.copyFileSync(path.join(root, 'src', name), path.join(target, name));
 fs.copyFileSync(
   path.join(root, 'stu.png'),

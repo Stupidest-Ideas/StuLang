@@ -145,13 +145,13 @@ test('webview navigation sends actions to the extension', () => {
   ]);
 });
 
-test('interactive example supports smart quotes, editing, clicks and interpolation', () => {
-  const source = fs
-    .readFileSync(
-      path.join(__dirname, '..', 'examples', 'interactive.stu'),
-      'utf8',
-    )
-    .replace(/"([^"]*)"/g, '“$1”');
+test('interactive controls support smart quotes, editing, clicks and interpolation', () => {
+  const source = `Var message = "":
+    View; FSA; Home: (
+      Object; Text-Box; Name_2: (!Text = "hi this is my website": ?Clicked > !Text = "you clicked me": <):
+      Object; Editable-Text-Box; Name_3: (!Text = "Type here": Set text = User-Text: ?Clicked > Set-Var(message; Name_3; User-Text): <):
+      Object; SideBar; Name_4: (!Text = "You Typed **message**":):
+    )::`.replace(/"([^"]*)"/g, '“$1”');
   const { get } = render(source);
   const label = get('Name_2'),
     input = get('Name_3'),

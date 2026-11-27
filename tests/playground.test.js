@@ -64,3 +64,23 @@ test('editor initializes when an older compiler has no valid vocabulary', () => 
     assert.equal(typeof context.window.createStuEditor, 'function');
   }
 });
+
+test('standalone build embeds all assets and preserves script boundaries', () => {
+  const { build } = require('../scripts/build-playground');
+  const html = build();
+  assert.doesNotMatch(
+    html,
+    /<(?:script|link)\b[^>]*(?:src|href)="(?!data:)[^"]+"/i,
+  );
+  const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+  assert.equal(scripts.length, 6);
+  for (const [, code] of scripts) new vm.Script(code);
+  const context = { window: {}, crypto: webcrypto };
+  vm.runInNewContext(scripts[1][1], context);
+  vm.runInNewContext(scripts[4][1], context);
+  assert.match(context.window.StuLang.documentation, /Language reference/);
+  assert.match(
+    context.window.StuLang.compile('View; FSA; Test: ()::'),
+    /<!doctype html>/,
+  );
+});

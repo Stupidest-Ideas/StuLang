@@ -1,7 +1,8 @@
 'use strict';
 const acorn = require('acorn');
 const { randomBytes } = require('node:crypto');
-const { properties, resolvePreset, POSITIONS } = require('./presets');
+const { properties, presets, resolvePreset, POSITIONS } = require('./presets');
+const { installObjectRuntime, commands, arities } = require('./object-runtime');
 
 // A deliberately small browser backend. Reject unsupported syntax explicitly.
 function createPreview(ast, options = {}) {
@@ -198,6 +199,60 @@ function createPreview(ast, options = {}) {
           return fail(node);
         return `(${expression(node.left)} = ${expression(node.right)})`;
       case 'CallExpression':
+        if (node.callee.type === 'Identifier') {
+          const command = node.callee.name;
+          const argument = (value) =>
+            value.type === 'Identifier' &&
+            !scopes.some((scope) => scope.has(value.name))
+              ? literal(value.name)
+              : expression(value);
+          if (
+            command === 'Bind' ||
+            [
+              'Bind-Visibility',
+              'Bind-Enabled',
+              'Bind-Value',
+              'Bind-Checked',
+            ].includes(command)
+          ) {
+            const expected = command === 'Bind' ? 3 : 2;
+            if (node.arguments.length !== expected) return fail(node);
+            const [target, field, variable] = node.arguments;
+            const value = command === 'Bind' ? variable : field;
+            const property =
+              command === 'Bind'
+                ? staticValue(field)
+                : {
+                    'Bind-Visibility': 'Visible',
+                    'Bind-Enabled': 'Enabled',
+                    'Bind-Value': 'Value',
+                    'Bind-Checked': 'Checked',
+                  }[command];
+            if (value.type !== 'Identifier') return fail(value);
+            return `objectAPI.bind(${argument(target)},${literal(property)},()=>${expression(value)}${['Bind-Value', 'Bind-Checked'].includes(command) ? `,value=>{${expression(value)}=value}` : ''})`;
+          }
+          if (
+            commands.includes(command) ||
+            Object.hasOwn(properties, command)
+          ) {
+            const counts = Object.hasOwn(properties, command)
+              ? [1, 2]
+              : arities[command];
+            if (
+              counts
+                ? !counts.includes(node.arguments.length)
+                : node.arguments.length < 2
+            )
+              throw new Error(
+                command +
+                  ' has an invalid argument count at ' +
+                  node.loc.line +
+                  ':' +
+                  node.loc.column,
+              );
+            return `objectAPI.call(${literal(command)},${node.arguments.map(argument).join(',')})`;
+          }
+        }
         if (
           node.callee.type === 'Identifier' &&
           node.callee.name === 'Navigate'
@@ -245,6 +300,32 @@ function createPreview(ast, options = {}) {
   }
   function statement(node) {
     switch (node.type) {
+      case 'ActionStatement': {
+        const call = node.expression;
+        if (
+          ![
+            'On-Click',
+            'On-Hover',
+            'On-Unhover',
+            'On-Double-Click',
+            'On-Change',
+            'On-Show',
+            'On-Hide',
+            'On-Create',
+            'On-Resize',
+            'On-Animation-End',
+          ].includes(call.callee.name) ||
+          call.arguments.length !== 1
+        )
+          return fail(node);
+        const target = call.arguments[0];
+        const ref =
+          target.type === 'Identifier' &&
+          !scopes.some((scope) => scope.has(target.name))
+            ? literal(target.name)
+            : expression(target);
+        return `objectAPI.on(${ref},${literal(call.callee.name)},()=>{${withScope(node.body, [], () => node.body.map(statement).join('\n'))}});`;
+      }
       case 'VariableDeclaration':
         if (
           context &&
@@ -493,6 +574,7 @@ function createPreview(ast, options = {}) {
     if (kind === 'CheckBox') code += `${element}.type='checkbox';\n`;
     if (kind === 'Button') code += `${element}.type='button';\n`;
     code += `Object.assign(${element}.style,${literal({ ...style, ...modifiers })});\n`;
+    code += `${element}.stuLayout=${literal({ position: 'relative', ...modifiers })};\n`;
     for (const [key, value] of Object.entries(attributes))
       code += `${element}.setAttribute(${literal(key)},${literal(value)});\n`;
     code += `setup(${element},${literal(behaviors)});\n`;
@@ -557,7 +639,9 @@ function createPreview(ast, options = {}) {
           code += `setProperty(${element},${literal(property)},()=>${propertyValue(property, child.expression.right)});\n`;
         } else if (
           child.type === 'VariableDeclaration' ||
-          child.type === 'JavaScriptBlock'
+          child.type === 'JavaScriptBlock' ||
+          child.type === 'ActionStatement' ||
+          child.type === 'ExpressionStatement'
         ) {
           code += statement(child);
         } else fail(child);
@@ -639,6 +723,7 @@ function navigate(action,target){
 function getObject(id){const element=objects.get(id);if(!element)throw new Error('Unknown object: '+id);if(element.dataset.kind!=='Editable-Text-Box')throw new Error('Set-Var requires an Editable-Text-Box: '+id);return element}
 function refresh(){for(const properties of bindings.values())for(const update of properties.values())update()}
 function setupHover(element,styles){
+  element.stuHoverCleanup?.();
   let hovered=false,focused=false,saved=null;
   const update=()=>{
     const active=hovered||focused;
@@ -652,10 +737,9 @@ function setupHover(element,styles){
       }
     }else if(!active&&saved){Object.assign(element.style,saved);saved=null}
   };
-  element.addEventListener('mouseenter',()=>{hovered=true;update()});
-  element.addEventListener('mouseleave',()=>{hovered=false;update()});
-  element.addEventListener('focusin',()=>{focused=true;update()});
-  element.addEventListener('focusout',event=>{if(event.relatedTarget&&element.contains(event.relatedTarget))return;focused=false;update()});
+  const listeners={mouseenter:()=>{hovered=true;update()},mouseleave:()=>{hovered=false;update()},focusin:()=>{focused=true;update()},focusout:event=>{if(event.relatedTarget&&element.contains(event.relatedTarget))return;focused=false;update()}};
+  for(const [type,listener] of Object.entries(listeners))element.addEventListener(type,listener);
+  element.stuHoverCleanup=()=>{hovered=false;focused=false;update();for(const [type,listener] of Object.entries(listeners))element.removeEventListener(type,listener)};
 }
 function setup(element,behaviors){
   if(behaviors.includes('DropdownMenu')){const summary=document.createElement('summary');summary.textContent='Menu';element.append(summary);element.stuText=summary}
@@ -681,7 +765,23 @@ function setProperty(element,property,value){
         if(!/^https?:\\/\\//i.test(url)&&!/^data:image\\/png;base64,/i.test(url))throw new Error('Background-Image requires an HTTP(S) image URL or a data:image/png;base64 URL');
         element.style.backgroundImage='url('+JSON.stringify(url)+')';
       }
-    }else if(Object.hasOwn(properties,property))element.style[properties[property]]=result;
+    }else if(Object.hasOwn(properties,property)){
+      let css=result;
+      if(property==='Text-Wrap')css=result===true?'normal':result===false?'nowrap':String(result).toLowerCase();
+      else if(property==='Grid-Columns'||property==='Grid-Rows'){
+        if(typeof result==='number'){if(!Number.isInteger(result)||result<1)throw new Error(property+' requires a positive integer');css='repeat('+result+', minmax(0, 1fr))'}
+        element.style.display='grid';
+      }else if(['Alignment','Text-Align','Vertical-Align','Font-Style','Border-Style','Flex-Direction','Flex-Wrap','Justify-Content','Align-Items','Align-Self','Pointer-Events','Visibility','Text-Overflow','Display'].includes(property))css=String(result).toLowerCase();
+      if(property==='Alignment'||property==='Text-Align'){
+        element.style.textAlign=css;
+        // Text in a flex container is a flex item; text-align alone cannot place it.
+        const display=element.style.display;
+        if(display==='flex'||display==='inline-flex')element.style[element.style.flexDirection==='column'?'alignItems':'justifyContent']=({left:'flex-start',right:'flex-end',center:'center',start:'flex-start',end:'flex-end'})[css]||css;
+      }else if(property==='Vertical-Align'){
+        if(!['input','td','th'].includes(element.tagName.toLowerCase())){element.style.display='flex';element.style.flexDirection='column';element.style.justifyContent=({top:'flex-start',middle:'center',bottom:'flex-end'})[css]||css}
+        element.style.verticalAlign=css;
+      }else element.style[properties[property]]=css;
+    }
     else if(property==='Placeholder')element.placeholder=result;
     else if(property==='Title')element.title=result;
     else if(property==='Checked'){if(initial || element.stuChecked!==Boolean(result))element.checked=Boolean(result);element.stuChecked=Boolean(result)}
@@ -699,8 +799,10 @@ function setProperty(element,property,value){
   };
   entries.set(property,update);
 }
+const objectAPI=(${installObjectRuntime.toString()})({objects,bindings,properties,presets:${literal(presets)},positions:${literal(POSITIONS)},setProperty,refresh,setupHover,initializers,showError});
 try {${code}
 refresh();
+objectAPI.capture();
 for(const initialize of initializers)initialize();
 refresh();
 for(const element of objects.values())if(element.dataset.presets.split(' ').includes('Toast'))setTimeout(()=>{element.hidden=true},element.stuDuration===undefined?5000:element.stuDuration);

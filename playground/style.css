@@ -46,9 +46,25 @@ button {
   font-weight: 650;
 }
 #Copy,
+#Download,
+#ShowPlayground,
+#ShowDocs,
 .tabs button {
   background: #272e3b;
   color: #edf1f7;
+}
+#Toolbar button[aria-pressed='true'] {
+  box-shadow: inset 0 -3px #8ad8b2;
+}
+#DocumentationPane {
+  height: calc(100dvh - 140px);
+  min-height: 500px;
+  overflow: hidden;
+  border: 1px solid #364052;
+  border-radius: 10px;
+}
+#DocumentationPane iframe {
+  height: 100%;
 }
 button:disabled {
   opacity: 0.45;

@@ -10,6 +10,15 @@ View; FSA; Playground: (
         Object; Button; Rounded; Copy: (
             !Text = "Copy HTML":
         ):
+        Object; Button; Rounded; Download: (
+            !Text = "Download HTML":
+        ):
+        Object; Button; Rounded; ShowPlayground: (
+            !Text = "Playground":
+        ):
+        Object; Button; Rounded; ShowDocs: (
+            !Text = "Documentation":
+        ):
     ):
     Object; Text-Box; Default; Status: (
         !Text = "Ready":
@@ -18,4 +27,5 @@ View; FSA; Playground: (
         Object; Container; Default; EditorPane: ():
         Object; Container; Default; ResultPane: ():
     ):
+    Object; Container; Default; DocumentationPane: ():
 )::
