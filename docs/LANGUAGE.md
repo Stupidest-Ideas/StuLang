@@ -1,4 +1,4 @@
-# StuLang 1.0 language reference
+# StuLang 1.0.0 language reference
 
 Examples below use the format **feature = code**. All `stu` blocks demonstrate syntax accepted by the 1.0 lexer and parser. The [README](../README.md) distinguishes parser support from browser-preview support.
 
