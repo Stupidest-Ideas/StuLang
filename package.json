@@ -20,7 +20,8 @@
     "node": ">=18"
   },
   "dependencies": {
-    "acorn": "^8.15.0"
+    "acorn": "^8.15.0",
+    "codemirror": "5.65.20"
   },
   "devDependencies": {
     "prettier": "3.6.2"

@@ -26,11 +26,15 @@ const modules = {${Object.entries(modules)
     .join(',\n')}};
 const cache = {};
 function require(id){if(!cache[id]){const module={exports:{}};cache[id]=module;modules[id](module,module.exports,require);}return cache[id].exports;}
-window.StuLang = {compile: source => require('./preview').createPreview(require('./parser').parse(source, {filename:'playground.stu'})), example:${JSON.stringify(read('playground/default.stu'))}};
+window.StuLang = {compile: source => require('./preview').createPreview(require('./parser').parse(source, {filename:'playground.stu'})), vocabulary:${JSON.stringify([...Object.keys(require('../src/presets').presets), ...Object.keys(require('../src/presets').POSITIONS), ...Object.keys(require('../src/presets').properties)])}, example:${JSON.stringify(read('playground/default.stu'))}};
 })();`;
 }
 function build() {
   let html = createPreview(parse(read('playground/playground.stu')));
+  html = html.replace(
+    "style-src 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+  );
   // Only this trusted shell permits inline scripts and child frames. Compiled
   // programs retain the compiler's own CSP and run in an opaque sandbox.
   html = html.replace(
@@ -43,11 +47,11 @@ function build() {
   );
   html = html.replace(
     '</head>',
-    `<style>${read('playground/style.css')}</style></head>`,
+    `<link rel="stylesheet" href="editor-vendor.css"><style>${read('playground/style.css')}</style></head>`,
   );
   html = html.replace(
     '</body>',
-    '<script src="compiler.js"></script><script src="app.js"></script></body>',
+    '<script src="compiler.js"></script><script src="editor-vendor.js"></script><script src="editor.js"></script><script src="app.js"></script></body>',
   );
   const destination = path.join(root, 'dist/playground');
   fs.mkdirSync(destination, { recursive: true });
@@ -62,6 +66,31 @@ function build() {
   fs.writeFileSync(
     path.join(destination, 'docs.css'),
     read('playground/docs.css'),
+  );
+  const cm = path.dirname(require.resolve('codemirror/package.json'));
+  fs.writeFileSync(
+    path.join(destination, 'editor-vendor.js'),
+    [
+      'lib/codemirror.js',
+      'addon/hint/show-hint.js',
+      'mode/javascript/javascript.js',
+    ]
+      .map((file) => fs.readFileSync(path.join(cm, file), 'utf8'))
+      .join('\n'),
+  );
+  fs.writeFileSync(
+    path.join(destination, 'editor-vendor.css'),
+    ['lib/codemirror.css', 'addon/hint/show-hint.css']
+      .map((file) => fs.readFileSync(path.join(cm, file), 'utf8'))
+      .join('\n'),
+  );
+  fs.copyFileSync(
+    path.join(cm, 'LICENSE'),
+    path.join(destination, 'codemirror-LICENSE.txt'),
+  );
+  fs.writeFileSync(
+    path.join(destination, 'editor.js'),
+    read('playground/editor.js'),
   );
   fs.writeFileSync(path.join(destination, '.nojekyll'), '');
   console.log('Built dist/playground/index.html');

@@ -18,6 +18,8 @@ source.setAttribute('autocapitalize', 'off');
 source.setAttribute('autocomplete', 'off');
 source.value = window.StuLang.example;
 editorPane.append(label, source);
+const editor = window.createStuEditor(source);
+label.addEventListener('click', () => editor.focus());
 
 const tabs = document.createElement('div');
 tabs.className = 'tabs';
@@ -49,7 +51,7 @@ previewTab.addEventListener('click', () => showTab(false));
 htmlTab.addEventListener('click', () => showTab(true));
 function compile() {
   try {
-    compiled = window.StuLang.compile(source.value);
+    compiled = window.StuLang.compile(editor.getValue());
     output.value = compiled;
     frame.srcdoc = compiled;
     copy.disabled = false;
@@ -64,7 +66,7 @@ function compile() {
 }
 document.getElementById('Compile').addEventListener('click', compile);
 let liveCompileTimer;
-source.addEventListener('input', () => {
+editor.on('change', () => {
   compiled = '';
   copy.disabled = true;
   status.dataset.error = 'false';
@@ -72,21 +74,17 @@ source.addEventListener('input', () => {
   clearTimeout(liveCompileTimer);
   liveCompileTimer = setTimeout(compile, 350);
 });
-source.addEventListener('keydown', (event) => {
-  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-    event.preventDefault();
-    compile();
-  }
-  if (event.key === 'Tab') {
-    event.preventDefault();
-    source.setRangeText(
-      '    ',
-      source.selectionStart,
-      source.selectionEnd,
-      'end',
-    );
-    source.dispatchEvent(new Event('input'));
-  }
+editor.setOption('extraKeys', {
+  'Ctrl-Enter': compile,
+  'Cmd-Enter': compile,
+  'Ctrl-Space': 'autocomplete',
+  'Cmd-Space': 'autocomplete',
+  Tab: (cm) =>
+    cm.somethingSelected()
+      ? cm.indentSelection('add')
+      : cm.replaceSelection('    '),
+  'Shift-Tab': (cm) => cm.indentSelection('subtract'),
+  Esc: (cm) => cm.getInputField().blur(),
 });
 copy.addEventListener('click', async () => {
   if (!compiled) return;
