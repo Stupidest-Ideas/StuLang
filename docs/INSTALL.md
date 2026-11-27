@@ -64,7 +64,7 @@ Alternatively, open the Command Palette and use **Extensions: Install from VSIX.
 
 1. Open [calculator.stu](../examples/calculator.stu) in VS Code.
 2. Click the play button or choose **StuLang: Run File**.
-3. Click **Calculate 10 + 20** in the preview to display `30`.
+3. Enter two numbers in the preview and choose **Add**, **Subtract**, **Multiply**, or **Divide**. With the initial values `10` and `20`, **Add** displays `30`.
 4. Edit and run again to restart the preview.
 
 The shortcut is **Ctrl+F5** on Windows/Linux and **Cmd+F5** on macOS. Unsaved editor changes are included. Try [hello.stu](../examples/hello.stu) and [coinflip.stu](../examples/coinflip.stu) as well.

@@ -431,3 +431,23 @@ test('every registered preset can be resolved for a compatible object', () => {
     );
   }
 });
+
+test('calculator example reads both inputs and performs all four operations', () => {
+  const { get, error } = render(
+    fs.readFileSync(path.join(__dirname, '../examples/calculator.stu'), 'utf8'),
+  );
+  const calculate = (first, second, button, expected) => {
+    get('First').value = first;
+    get('Second').value = second;
+    get(button).click();
+    assert.equal(get('Result').children[0].textContent, 'Result: ' + expected);
+    assert.equal(error.textContent, undefined);
+  };
+  calculate('10', '20', 'Add', '30');
+  calculate('7.5', '2.5', 'Subtract', '5');
+  calculate('-3', '4', 'Multiply', '-12');
+  calculate('9', '2', 'Divide', '4.5');
+  calculate('9', '0', 'Divide', 'Cannot divide by zero');
+  calculate('', '2', 'Add', 'Enter two valid numbers');
+  calculate('abc', '2', 'Add', 'Enter two valid numbers');
+});

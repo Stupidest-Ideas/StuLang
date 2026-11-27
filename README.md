@@ -27,7 +27,7 @@ code --install-extension stulang-v1.vsix --force
 
 Packaging requires internet access and a current Node.js LTS release. If `code` is not available, use **Extensions: Install from VSIX...** in VS Code's Command Palette and select the generated package. Reload VS Code if prompted. If the older local 2.0.0 extension is installed, use `--force` or uninstall it first.
 
-Open [examples/calculator.stu](examples/calculator.stu), then click the editor play button or choose **StuLang: Run File**. Click **Calculate 10 + 20** to display `30`. The shortcut is **Ctrl+F5** (**Cmd+F5** on macOS). Run again after editing to restart the preview; unsaved changes are included.
+Open [examples/calculator.stu](examples/calculator.stu), then click the editor play button or choose **StuLang: Run File**. Enter two numbers and choose **Add**, **Subtract**, **Multiply**, or **Divide**. The initial values `10` and `20` produce `30` with **Add**. The shortcut is **Ctrl+F5** (**Cmd+F5** on macOS). Run again after editing to restart the preview; unsaved changes are included.
 
 Try [hello.stu](examples/hello.stu), [coinflip.stu](examples/coinflip.stu), and [interactive.stu](examples/interactive.stu) too.
 

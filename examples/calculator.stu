@@ -1,17 +1,72 @@
-Var Flo result = 0:
+# Inputs hold text; JavaScript converts it to numbers before calculating.
+Var first = "":
+Var second = "":
+Var result = "Choose an operation":
 
-Func Add(a; b): (
-    Return(a + b):
-):
+JS.Run_JS {
+    function calculate(operation) {
+        const a = Number(first);
+        const b = Number(second);
+        if (first.trim() === "" || second.trim() === "" || !Number.isFinite(a) || !Number.isFinite(b)) {
+            result = "Enter two valid numbers";
+            return;
+        }
+        if (operation === "/" && b === 0) {
+            result = "Cannot divide by zero";
+            return;
+        }
+        const value = operation === "+" ? a + b
+            : operation === "-" ? a - b
+            : operation === "*" ? a * b : a / b;
+        result = Number.isFinite(value) ? String(value) : "Result is too large";
+    }
+}:
 
 View; FSA; Calculator: (
-    Object; Text-Box; MS(60%); Default; Result: (
-        !Text = "Result: **result**":
+    Object; Text-Box; Heading; Heading: ( !Text = "Two-number calculator": ):
+    Object; Text-Box; FirstLabel: ( !Text = "First number": ):
+    Object; Editable-Text-Box; NumberInput; First: (
+        !Text = "10":
+        !Title = "First number":
+        !Placeholder = "Enter first number":
     ):
-    Object; Button; BMS(30%); Rounded; Calculate: (
-        !Text = "Calculate 10 + 20":
+    Object; Text-Box; SecondLabel: ( !Text = "Second number": ):
+    Object; Editable-Text-Box; NumberInput; Second: (
+        !Text = "20":
+        !Title = "Second number":
+        !Placeholder = "Enter second number":
+    ):
+    Object; Button; Rounded; Add: (
+        !Text = "Add":
         ?Clicked >
-            result = Add(10; 20)
+            Set-Var(first; First; User-Text):
+            Set-Var(second; Second; User-Text):
+            calculate("+"):
         <
     ):
+    Object; Button; Rounded; Subtract: (
+        !Text = "Subtract":
+        ?Clicked >
+            Set-Var(first; First; User-Text):
+            Set-Var(second; Second; User-Text):
+            calculate("-"):
+        <
+    ):
+    Object; Button; Rounded; Multiply: (
+        !Text = "Multiply":
+        ?Clicked >
+            Set-Var(first; First; User-Text):
+            Set-Var(second; Second; User-Text):
+            calculate("*"):
+        <
+    ):
+    Object; Button; Rounded; Divide: (
+        !Text = "Divide":
+        ?Clicked >
+            Set-Var(first; First; User-Text):
+            Set-Var(second; Second; User-Text):
+            calculate("/"):
+        <
+    ):
+    Object; Text-Box; Result: ( !Text = "Result: **result**": ):
 )::
