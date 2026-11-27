@@ -5,14 +5,14 @@
       ' ',
     );
   const types =
-    'Int Flo Str Chr Bool Ary Map Auto FSA Text-Box Button Editable-Text-Box SideBar Container NavBar CheckBox Table Table-Row Table-Cell Table-Header Progress'.split(
+    'Int Flo Str Chr Bool Ary Map Auto FSA Text-Box Button Editable-Text-Box SideBar Container NavBar CheckBox Slider Switch Table Table-Row Table-Cell Table-Header Progress'.split(
       ' ',
     );
   const properties =
-    'Text Placeholder Value Max Checked Title Duration Background Color Radius Padding Margin Gap Border Width Height Font-Family Font-Size Font-Weight Box-Shadow Opacity Display Alignment Overflow Cursor Transition Animation Transform Backdrop-Filter'
+    'Text Placeholder Value Min Max Step Checked Title Duration Background Color Radius Padding Margin Gap Border Width Height Font-Family Font-Size Font-Weight Box-Shadow Opacity Display Alignment Overflow Cursor Transition Animation Transform Backdrop-Filter'
       .split(' ')
       .map((word) => '!' + word);
-  const events = ['?Clicked', '?Hovered', '?Unhovered'];
+  const events = ['?Clicked', '?Hovered', '?Unhovered', '?Input', '?Changed'];
   const words = [
     ...new Set([
       ...keywords,
@@ -25,6 +25,8 @@
       'Random.Choice',
       'JS.Run_JS',
       'User-Text',
+      'User-Value',
+      'User-Checked',
       'Set-Var',
       'Navigate',
       'Navigate.Back',

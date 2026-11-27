@@ -338,6 +338,140 @@ for (const name of ['ProgressBar', 'CircularProgress'])
   presets[name].types = ['Progress'];
 presets.Toggle.types = ['CheckBox'];
 presets.Toggle.attributes.role = 'switch';
+add(
+  'Switch',
+  { ...groups.Toggle, padding: '0', border: '0' },
+  ['CheckBox', 'Switch'],
+  { type: 'checkbox', role: 'switch' },
+  'Toggle',
+);
+add(
+  'Slider',
+  { width: '200px', accentColor: '#2563eb', cursor: 'pointer' },
+  ['Editable-Text-Box', 'Slider'],
+  { type: 'range' },
+);
+add('FadeIn', { animation: 'stu-fade-in .4s ease-out both' });
+add('SlideIn', { animation: 'stu-slide-in .4s ease-out both' });
+add('Pulse', { animation: 'stu-pulse 1.5s ease-in-out infinite' });
+add('Spin', { animation: 'stu-rotate 1s linear infinite' });
+const styles = {
+  Classic: {
+    fontFamily: 'Georgia, serif',
+    background: '#faf7ef',
+    color: '#332c22',
+    border: '1px solid #b8ad96',
+  },
+  Solid: { background: '#475569', color: 'white', border: '0' },
+  Accent: { background: '#7c3aed', color: 'white' },
+  Info: { background: '#0284c7', color: 'white' },
+  Neutral: { background: '#e5e7eb', color: '#374151' },
+  'Extra-Rounded': { borderRadius: '32px' },
+  Circle: { borderRadius: '50%', aspectRatio: '1' },
+  Square: { borderRadius: '0', aspectRatio: '1' },
+  Borderless: { border: '0' },
+  'Thin-Border': { border: '1px solid currentColor' },
+  'Thick-Border': { border: '4px solid currentColor' },
+  'Dashed-Border': { border: '2px dashed currentColor' },
+  'Dotted-Border': { border: '2px dotted currentColor' },
+  'No-Shadow': { boxShadow: 'none' },
+  'Soft-Shadow': { boxShadow: '0 2px 8px #0002' },
+  'Medium-Shadow': { boxShadow: shadow },
+  'Heavy-Shadow': { boxShadow: '0 16px 40px #0006' },
+  'Inner-Shadow': { boxShadow: 'inset 0 2px 6px #0004' },
+  'Outer-Shadow': { boxShadow: '0 0 16px #0004' },
+  Pressed: { boxShadow: 'inset 0 3px 8px #0005', scale: '.98' },
+  Glow: { boxShadow: '0 0 20px #818cf8' },
+  Bold: { fontWeight: '700' },
+  Italic: { fontStyle: 'italic' },
+  Underline: { textDecoration: 'underline' },
+  Strike: { textDecoration: 'line-through' },
+  Uppercase: { textTransform: 'uppercase' },
+  Lowercase: { textTransform: 'lowercase' },
+  Capitalize: { textTransform: 'capitalize' },
+  Monospace: { fontFamily: 'monospace' },
+  'Wide-Text': { letterSpacing: '.12em' },
+  'Compact-Text': { letterSpacing: '-.04em' },
+  Frosted: {
+    background: '#ffffff90',
+    backdropFilter: 'blur(20px)',
+    color: '#172033',
+  },
+  Translucent: { background: '#ffffff40' },
+  Pixel: {
+    fontFamily: 'monospace',
+    border: '4px solid currentColor',
+    borderRadius: '0',
+    imageRendering: 'pixelated',
+    boxShadow: '4px 4px currentColor',
+  },
+  Neumorphic: groups.Neumorphism,
+  Tiny: { fontSize: '10px', padding: '2px 4px' },
+  Small: { fontSize: '12px', padding: '6px 8px' },
+  Medium: { fontSize: '16px', padding: '12px 16px' },
+  Large: { fontSize: '20px', padding: '16px 24px' },
+  'Extra-Large': { fontSize: '28px', padding: '24px 32px' },
+  'Full-Width': { width: '100%', boxSizing: 'border-box' },
+  'Full-Height': { height: '100%', boxSizing: 'border-box' },
+  Compact: { padding: '4px', gap: '4px' },
+  Spacious: { padding: '32px', gap: '24px' },
+  'Auto-Fit': {
+    width: 'fit-content',
+    maxWidth: '100%',
+    boxSizing: 'border-box',
+  },
+  Navbar: {
+    display: 'flex',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '16px',
+    padding: '16px',
+    width: '100%',
+    boxSizing: 'border-box',
+  },
+  Dialog: {
+    ...card,
+    maxWidth: '480px',
+    boxShadow: '0 20px 60px #0006',
+    border: '1px solid #cbd5e1',
+  },
+  Container: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+    padding: '16px',
+    boxSizing: 'border-box',
+  },
+  'Fade-In': presets.FadeIn.style,
+  'Fade-Out': { animation: 'stu-fade-out .4s ease-in both' },
+  'Slide-Up': presets.SlideIn.style,
+  'Slide-Down': { animation: 'stu-slide-down .4s ease-out both' },
+  'Slide-Left': { animation: 'stu-slide-left .4s ease-out both' },
+  'Slide-Right': { animation: 'stu-slide-right .4s ease-out both' },
+  Bounce: { animation: 'stu-bounce 1s ease-in-out infinite' },
+  Shake: { animation: 'stu-shake .4s ease-in-out' },
+};
+for (const [name, style] of Object.entries(styles)) add(name, style);
+const hoverStyles = {
+  'Hover-Grow': { scale: '1.05' },
+  'Hover-Shrink': { scale: '.95' },
+  'Hover-Glow': { boxShadow: '0 0 24px #818cf8' },
+  'Hover-Lift': { translate: '0 -4px' },
+  'Hover-Darken': { filter: 'brightness(.85)' },
+  'Hover-Lighten': { filter: 'brightness(1.15)' },
+  'Hover-Fade': { opacity: '.6' },
+  'Hover-Rotate': { rotate: '5deg' },
+  'Hover-Underline': { textDecoration: 'underline' },
+  'Hover-Shadow': { boxShadow: '0 12px 28px #0005' },
+};
+for (const [name, hover] of Object.entries(hoverStyles)) {
+  add(name, {
+    transition:
+      'scale .2s, translate .2s, rotate .2s, filter .2s, opacity .2s, box-shadow .2s',
+  });
+  presets[name].hover = hover;
+}
 presets.IconButton.types = ['Button'];
 presets.DropdownMenu.types = ['Container', 'SideBar', 'NavBar'];
 for (const name of [
@@ -354,6 +488,10 @@ for (const name of [
 
 const properties = {
   Background: 'background',
+  'Background-Image': 'backgroundImage',
+  'Background-Size': 'backgroundSize',
+  'Background-Position': 'backgroundPosition',
+  'Background-Repeat': 'backgroundRepeat',
   Bg: 'background',
   Color: 'color',
   Radius: 'borderRadius',

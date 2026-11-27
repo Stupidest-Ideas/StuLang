@@ -2,19 +2,33 @@
   "name": "StuLang",
   "scopeName": "source.stulang",
   "patterns": [
-    { "include": "#comments" },
+    {
+      "include": "#comments"
+    },
     {
       "begin": "\\b(JS)(\\.)(Run_JS)\\s*(\\{)",
       "beginCaptures": {
-        "1": { "name": "support.class.stulang" },
-        "3": { "name": "support.function.stulang" },
-        "4": { "name": "punctuation.section.block.begin.stulang" }
+        "1": {
+          "name": "support.class.stulang"
+        },
+        "3": {
+          "name": "support.function.stulang"
+        },
+        "4": {
+          "name": "punctuation.section.block.begin.stulang"
+        }
       },
       "end": "\\}",
       "contentName": "source.js",
-      "patterns": [{ "include": "source.js" }]
+      "patterns": [
+        {
+          "include": "source.js"
+        }
+      ]
     },
-    { "include": "#strings" },
+    {
+      "include": "#strings"
+    },
     {
       "name": "entity.other.attribute-name.stulang",
       "match": "![A-Za-z_][\\w-]*"
@@ -26,8 +40,12 @@
     {
       "match": "\\b(Func)\\s+([A-Za-z_][\\w-]*)",
       "captures": {
-        "1": { "name": "storage.type.function.stulang" },
-        "2": { "name": "entity.name.function.stulang" }
+        "1": {
+          "name": "storage.type.function.stulang"
+        },
+        "2": {
+          "name": "entity.name.function.stulang"
+        }
       }
     },
     {
@@ -48,11 +66,11 @@
     },
     {
       "name": "support.type.stulang",
-      "match": "(?<![\\w-])(?:Text-Box|Editable-Text-Box|Text-Area|Button|SideBar|NavBar|Container|Image|Video|Audio-Player|Link|Dropdown|CheckBox|Radio|Slider|Progress|Table|List|Form|Canvas|Modal|Card|Divider|Spacer)(?![\\w-])"
+      "match": "(?<![\\w-])(?:Text-Box|Editable-Text-Box|Text-Area|Button|SideBar|NavBar|Container|Image|Video|Audio-Player|Link|Dropdown|Slider|Switch|CheckBox|Radio|Slider|Progress|Table|List|Form|Canvas|Modal|Card|Divider|Spacer)(?![\\w-])"
     },
     {
       "name": "constant.other.stulang",
-      "match": "\\b(?:FSA|FS|Scroll|Grid|Flex|TL|TMS|TR|ML|MS|MR|BL|BMS|BR|Left|Right|Top|Bottom|Center|XY|Cell|Default|Bar|Rounded|Minimal|Outline|Flat|Glass|Modern|Custom)\\b"
+      "match": "(?<![\\w-])(?:CircularProgress|Hover-Underline|UnderlineInput|StandardInput|PasswordInput|Glassmorphism|BorderedTable|Extra-Rounded|Dashed-Border|Dotted-Border|Medium-Shadow|Hover-Lighten|DropdownMenu|OutlineInput|RoundedInput|SuccessAlert|WarningAlert|StripedTable|CompactTable|Thick-Border|Heavy-Shadow|Inner-Shadow|Outer-Shadow|Compact-Text|Hover-Shrink|Hover-Darken|Hover-Rotate|Hover-Shadow|FloatingNav|FilledInput|SearchInput|NumberInput|Neumorphism|Transparent|ProgressBar|HeroSection|PricingCard|ProductCard|ProfileCard|Testimonial|FeatureCard|Thin-Border|Soft-Shadow|Translucent|Extra-Large|Full-Height|Slide-Right|LinkButton|IconButton|Subheading|SidebarNav|Breadcrumb|ErrorAlert|Borderless|Capitalize|Neumorphic|Full-Width|Slide-Down|Slide-Left|Hover-Grow|Hover-Glow|Hover-Lift|Hover-Fade|Dashboard|Secondary|Paragraph|Highlight|StickyNav|FormGroup|InfoAlert|Brutalist|Cyberpunk|DataTable|No-Shadow|Underline|Uppercase|Lowercase|Monospace|Wide-Text|Container|Elevated|Bordered|Floating|Skeleton|Gradient|Material|Metallic|StatCard|Timeline|ListItem|Spacious|Auto-Fit|Fade-Out|Slide-Up|Default|Minimal|Rounded|Outline|Section|Primary|Success|Warning|Heading|Caption|Tooltip|Loading|Gallery|SlideIn|Classic|Neutral|Pressed|Frosted|Compact|Fade-In|Scroll|Bottom|Center|Offset|Sticky|Modern|Custom|Widget|Danger|Toggle|Metric|Footer|Header|Banner|Switch|Slider|FadeIn|Accent|Circle|Square|Italic|Strike|Medium|Navbar|Dialog|Bounce|Right|Fixed|Glass|Inset|Panel|Light|Ghost|Label|Quote|Muted|Toast|Badge|Retro|Pulse|Solid|Pixel|Small|Large|Shake|Grid|Flex|Left|Cell|Fill|Flat|Pill|Soft|Card|Tile|Dark|Hero|Code|Tabs|Menu|Dock|Chip|Neon|Spin|Info|Glow|Bold|Tiny|FSA|Top|TML|TMS|TMR|UTL|UML|UMS|UMR|UTR|MML|MMR|LBL|LML|LMS|LMR|LBR|BML|BMS|BMR|Bar|Nav|FS|XY|TL|TR|ML|MS|MR|BL|BR)(?![\\w-])"
     },
     {
       "name": "constant.numeric.stulang",
@@ -66,13 +84,23 @@
       "name": "keyword.operator.stulang",
       "match": "\\b(?:Not|Or)\\b|\\*\\*|\\+\\+|--|[+*/%=!<>-]=?|&&|\\|\\|"
     },
-    { "name": "punctuation.separator.stulang", "match": "[;:.]" }
+    {
+      "name": "punctuation.separator.stulang",
+      "match": "[;:.,]"
+    }
   ],
   "repository": {
     "comments": {
       "patterns": [
-        { "name": "comment.block.stulang", "begin": "#\\*", "end": "\\*#" },
-        { "name": "comment.line.number-sign.stulang", "match": "#.*$" }
+        {
+          "name": "comment.block.stulang",
+          "begin": "#\\*",
+          "end": "\\*#"
+        },
+        {
+          "name": "comment.line.number-sign.stulang",
+          "match": "#.*$"
+        }
       ]
     },
     "string-content": {
@@ -94,19 +122,31 @@
           "name": "string.quoted.double.stulang",
           "begin": "\"",
           "end": "\"",
-          "patterns": [{ "include": "#string-content" }]
+          "patterns": [
+            {
+              "include": "#string-content"
+            }
+          ]
         },
         {
           "name": "string.quoted.double.stulang",
           "begin": "“",
           "end": "”",
-          "patterns": [{ "include": "#string-content" }]
+          "patterns": [
+            {
+              "include": "#string-content"
+            }
+          ]
         },
         {
           "name": "string.quoted.single.stulang",
           "begin": "'",
           "end": "'",
-          "patterns": [{ "include": "#string-content" }]
+          "patterns": [
+            {
+              "include": "#string-content"
+            }
+          ]
         }
       ]
     }

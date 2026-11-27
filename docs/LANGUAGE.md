@@ -410,7 +410,7 @@ Positioning controls:
 | `Fixed`                   | Use fixed viewport positioning                                                      |
 | `Sticky`                  | Stick to the top while scrolling                                                    |
 
-The legacy percentage alignment forms such as `MS(70%)` and `BMS(30%)` remain supported. Bare anchor presets such as `MS` and coordinate form `XY(...)` provide explicit point positioning.
+Percentage anchor forms such as `MS(70%)` and `BMS(30%)` position at the same point as the bare anchor and set the width. `MS` and `MS(70%)` center on both axes inside the parent. Bare anchor presets such as `MS` and coordinate form `XY(...)` provide explicit point positioning.
 
 Input presets require `Editable-Text-Box`; `Toggle` requires `CheckBox`; table presets require `Table`; progress presets require `Progress`; `IconButton` requires `Button`; and `DropdownMenu` requires `Container`, `SideBar`, or `NavBar`. Unknown or incompatible presets cause an error during preview or compilation. Syntax checking alone does not resolve presets.
 
@@ -485,3 +485,63 @@ console.log(tokens, ast);
 ```
 
 AST nodes have a `type`, location information in `loc`, and node-specific fields. Tokens include line, column, and source offsets. The parser separates syntax from runtime behavior.
+
+## Controls, animation, and image backgrounds
+
+Position and appearance are independent: use `Object; Text-Box; MS; Bar; Title` to center a bar-styled object. `Bar` replaces `Default` in the style slot; it does not replace `MS`. Names are case-sensitive.
+
+`Slider` and `Switch` are native input object types. Alternatively use the `Slider` preset on `Editable-Text-Box`, or `Switch` on `CheckBox`. Sliders accept `!Min`, `!Max`, `!Step`, and `!Value`; switches accept `!Checked`. Use `?Input` for live updates and `?Changed` for committed changes, with `User-Value` (number) or `User-Checked` (boolean). `!Title` supplies a control label.
+
+`FadeIn`, `SlideIn`, `Pulse`, and `Spin` add basic animations. Reduced-motion preferences disable them. `Transparent` removes the background color. PNG backgrounds accept HTTP(S) URLs or embedded PNG data URLs (local images must be embedded as data URLs).
+
+```stu
+Var volume = 50:
+Var enabled = False:
+View; FSA; Demo: (
+    Object; Slider; MS; Volume: (
+        !Min = 0: !Max = 100: !Step = 1: !Value = 50:
+        !Title = "Volume":
+        ?Input > volume = User-Value <
+    ):
+    Object; Switch; BMS; Power: (
+        !Title = "Power": !Checked = False:
+        ?Changed > enabled = User-Checked <
+    ):
+    Object; Container; TMS; Transparent; FadeIn; Artwork: (
+        !Width = 200px: !Height = 100px:
+        !Background-Image = "https://example.com/art.png":
+        !Background-Size = cover:
+        !Background-Position = center:
+        !Background-Repeat = no-repeat:
+    ):
+)::
+```
+
+## Stackable style catalog
+
+Use any of the following styles in an object header. Names are case-sensitive. Separate styles with semicolons or commas. The last style wins for overlapping CSS properties (including animation); independent properties combine. Position modifiers such as `MS` override preset positioning, and explicit body properties override presets. `Bar` and `Navbar` are compatible styles; neither replaces a position anchor. `NavBar` is the object type, while `Navbar` is its stackable appearance preset.
+
+```stu
+View; FSA; Home: (
+    Object; Container; MS(80%); Bar, Navbar, Rounded, Soft-Shadow; Navigation: (
+        Object; Button; Ghost, Hover-Grow, Hover-Glow; HomeButton: (
+            !Text = "Home":
+        ):
+        Object; Button; Primary, Pill, Fade-In; StartButton: (
+            !Text = "Get started":
+        ):
+    ):
+)::
+```
+
+- **Base and color:** `Default`, `Minimal`, `Modern`, `Classic`, `Flat`, `Material`, `Outline`, `Solid`, `Ghost`, `Soft`, `Primary`, `Secondary`, `Accent`, `Success`, `Danger`, `Warning`, `Info`, `Light`, `Dark`, `Neutral`.
+- **Shape and border:** `Rounded`, `Extra-Rounded`, `Pill`, `Circle`, `Square`, `Borderless`, `Thin-Border`, `Thick-Border`, `Dashed-Border`, `Dotted-Border`.
+- **Shadow:** `No-Shadow`, `Soft-Shadow`, `Medium-Shadow`, `Heavy-Shadow`, `Inner-Shadow`, `Outer-Shadow`, `Elevated`, `Floating`, `Pressed`, `Glow`.
+- **Text:** `Bold`, `Italic`, `Underline`, `Strike`, `Uppercase`, `Lowercase`, `Capitalize`, `Monospace`, `Wide-Text`, `Compact-Text`.
+- **Surface:** `Glass`, `Frosted`, `Transparent`, `Translucent`, `Neon`, `Retro`, `Pixel`, `Gradient`, `Metallic`, `Neumorphic`.
+- **Size and spacing:** `Tiny`, `Small`, `Medium`, `Large`, `Extra-Large`, `Full-Width`, `Full-Height`, `Compact`, `Spacious`, `Auto-Fit`.
+- **Hover and focus:** `Hover-Grow`, `Hover-Shrink`, `Hover-Glow`, `Hover-Lift`, `Hover-Darken`, `Hover-Lighten`, `Hover-Fade`, `Hover-Rotate`, `Hover-Underline`, `Hover-Shadow`.
+- **Animation:** `Fade-In`, `Fade-Out`, `Slide-Up`, `Slide-Down`, `Slide-Left`, `Slide-Right`, `Bounce`, `Pulse`, `Shake`, `Spin`.
+- **Component appearance:** `Card`, `Panel`, `Bar`, `Navbar`, `Badge`, `Chip`, `Banner`, `Tooltip`, `Dialog`, `Container`.
+
+Hover styles restore the original appearance on pointer exit or focus loss. Motion effects use independent CSS transforms so centered anchors stay centered. Reduced-motion preferences disable animations and hover movement. `Slide-Up` enters from below, `Slide-Down` from above, `Slide-Left` from the right, and `Slide-Right` from the left. `Fade-Out` ends invisible; `Bounce`, `Pulse`, and `Spin` repeat. `Dialog` is a visual preset, not a modal or focus trap. `Full-Height` requires a parent with a defined height.

@@ -21,6 +21,7 @@ const operators = {
   '&&': 'AND',
   '||': 'OR',
   ';': 'CHAIN',
+  ',': 'COMMA',
   ':': 'FULL_STOP',
   '(': 'LPAREN',
   ')': 'RPAREN',

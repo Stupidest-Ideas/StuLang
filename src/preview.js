@@ -130,6 +130,10 @@ function createPreview(ast, options = {}) {
           .map((part, i) => (i % 2 ? `String(${name(part)})` : literal(part)))
           .join(' + ');
       case 'Identifier':
+        if (node.name === 'User-Value' && context)
+          return `Number(${context}.value)`;
+        if (node.name === 'User-Checked' && context)
+          return `${context}.checked`;
         if (node.name === 'User-Text' && context) return `${context}.value`;
         return name(node.name);
       case 'ArrayExpression':
@@ -180,6 +184,8 @@ function createPreview(ast, options = {}) {
               'Placeholder',
               'Value',
               'Max',
+              'Min',
+              'Step',
               'Checked',
               'Title',
               'Duration',
@@ -316,6 +322,8 @@ function createPreview(ast, options = {}) {
       Container: 'div',
       NavBar: 'nav',
       CheckBox: 'input',
+      Slider: 'input',
+      Switch: 'input',
       Table: 'table',
       'Table-Row': 'tr',
       'Table-Cell': 'td',
@@ -328,8 +336,16 @@ function createPreview(ast, options = {}) {
     let style = { position: 'relative' },
       modifiers = {},
       attributes = {},
+      hover = {},
       applied = [],
       behaviors = [];
+    if (kind === 'Slider' || kind === 'Switch') {
+      const preset = resolvePreset(kind, kind);
+      Object.assign(style, preset.style);
+      Object.assign(attributes, preset.attributes);
+      applied.push(kind);
+      if (preset.behavior) behaviors.push(preset.behavior);
+    }
     for (const header of node.header.slice(1)) {
       const key = header.name || header.callee?.name;
       if (header.type === 'Identifier') {
@@ -361,6 +377,7 @@ function createPreview(ast, options = {}) {
           const preset = resolvePreset(key, kind);
           Object.assign(style, preset.style);
           Object.assign(attributes, preset.attributes);
+          Object.assign(hover, preset.hover);
           applied.push(key);
           if (preset.behavior) behaviors.push(preset.behavior);
         }
@@ -403,6 +420,7 @@ function createPreview(ast, options = {}) {
           modifiers[properties[key]] = staticValue(header.arguments[0]);
         else if (
           [
+            ...Object.keys(POSITIONS),
             'TL',
             'TMS',
             'TR',
@@ -422,6 +440,15 @@ function createPreview(ast, options = {}) {
           /^\d+(\.\d+)?%$/.test(header.arguments[0].value)
         ) {
           const value = header.arguments[0].value;
+          if (Object.hasOwn(POSITIONS, key)) {
+            const { x, y } = POSITIONS[key];
+            modifiers.position = 'absolute';
+            modifiers.left = `${x}%`;
+            modifiers.top = `${y}%`;
+            modifiers.transform = `translate(-${x}%, -${y}%)`;
+            modifiers.width = value;
+            continue;
+          }
           if (key === 'Top' || key === 'Bottom') {
             modifiers.width = '100%';
             modifiers.height = value;
@@ -469,13 +496,17 @@ function createPreview(ast, options = {}) {
     for (const [key, value] of Object.entries(attributes))
       code += `${element}.setAttribute(${literal(key)},${literal(value)});\n`;
     code += `setup(${element},${literal(behaviors)});\n`;
+    if (Object.keys(hover).length)
+      code += `setupHover(${element},${literal(hover)});\n`;
     code += withScope(node.body, [], () => {
       let code = '';
       for (const child of node.body) {
         if (child.type === 'ObjectDeclaration') code += view(child, element);
         else if (
           child.type === 'EventDeclaration' &&
-          ['Clicked', 'Hovered', 'Unhovered'].includes(child.name) &&
+          ['Clicked', 'Hovered', 'Unhovered', 'Input', 'Changed'].includes(
+            child.name,
+          ) &&
           !child.async &&
           !child.arguments.length
         ) {
@@ -486,11 +517,19 @@ function createPreview(ast, options = {}) {
             Clicked: 'click',
             Hovered: 'mouseenter',
             Unhovered: 'mouseleave',
+            Input: 'input',
+            Changed: 'change',
           }[child.name];
           code += `${element}.addEventListener(${literal(eventName)}, () => {try {${body} refresh();} catch (error) {showError(error);}});\n`;
           if (
             child.name === 'Clicked' &&
-            !['Button', 'Editable-Text-Box', 'CheckBox'].includes(kind)
+            ![
+              'Button',
+              'Editable-Text-Box',
+              'CheckBox',
+              'Slider',
+              'Switch',
+            ].includes(kind)
           )
             code += `${element}.tabIndex=0; ${element}.setAttribute('role','button'); ${element}.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();${element}.click();}});\n`;
         } else if (
@@ -507,6 +546,8 @@ function createPreview(ast, options = {}) {
               'Placeholder',
               'Value',
               'Max',
+              'Min',
+              'Step',
               'Checked',
               'Title',
               'Duration',
@@ -542,7 +583,7 @@ function createPreview(ast, options = {}) {
         .join('\n'),
     );
   const nonce = randomBytes(16).toString('hex');
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data:"><style>
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data: https: http:"><style>
 body{font:16px system-ui;padding:32px;color:var(--vscode-editor-foreground,#eee);background:var(--vscode-editor-background,#181818)}
 section{display:flex;flex-direction:column;gap:24px}
 button{padding:14px;border:0;background:var(--vscode-button-background,#1673c9);color:var(--vscode-button-foreground,white);cursor:pointer}
@@ -550,14 +591,23 @@ button{padding:14px;border:0;background:var(--vscode-button-background,#1673c9);
 [data-presets~="StripedTable"] tr:nth-child(even){background:#e2e8f0;color:#0f172a}
 [data-presets~="CompactTable"] td,[data-presets~="CompactTable"] th{padding:4px}
 [data-presets~="BorderedTable"] td,[data-presets~="BorderedTable"] th{border:1px solid #94a3b8}
-[data-presets~="Toggle"]{background:#94a3b8;vertical-align:middle}
-[data-presets~="Toggle"]:checked{background:#2563eb}
-[data-presets~="Toggle"]::before{content:'';display:block;width:18px;height:18px;margin:3px;border-radius:50%;background:white;transition:transform .2s}
-[data-presets~="Toggle"]:checked::before{transform:translateX(20px)}
+:is([data-presets~="Toggle"],[data-presets~="Switch"]){background:#94a3b8;vertical-align:middle}
+:is([data-presets~="Toggle"],[data-presets~="Switch"]):checked{background:#2563eb}
+:is([data-presets~="Toggle"],[data-presets~="Switch"])::before{content:'';display:block;width:18px;height:18px;margin:3px;border-radius:50%;background:white;transition:transform .2s}
+:is([data-presets~="Toggle"],[data-presets~="Switch"]):checked::before{transform:translateX(20px)}
 [data-presets~="SearchInput"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10' cy='10' r='6' fill='none' stroke='%2364748b' stroke-width='2'/%3E%3Cpath d='M15 15l5 5' stroke='%2364748b' stroke-width='2'/%3E%3C/svg%3E");background-position:10px center;background-size:16px;background-repeat:no-repeat}
 [data-presets~="Loading"]::before{content:'';display:inline-block;width:20px;height:20px;border:3px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:stu-spin 1s linear infinite}
+@keyframes stu-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes stu-slide-in{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
+@keyframes stu-rotate{to{rotate:360deg}}
+@keyframes stu-fade-out{from{opacity:1}to{opacity:0}}
+@keyframes stu-slide-down{from{opacity:0;translate:0 -16px}to{opacity:1;translate:0 0}}
+@keyframes stu-slide-left{from{opacity:0;translate:16px 0}to{opacity:1;translate:0 0}}
+@keyframes stu-slide-right{from{opacity:0;translate:-16px 0}to{opacity:1;translate:0 0}}
+@keyframes stu-bounce{0%,100%{translate:0 0}50%{translate:0 -12px}}
+@keyframes stu-shake{0%,100%{translate:0 0}25%,75%{translate:-6px 0}50%{translate:6px 0}}
 @keyframes stu-spin{to{transform:rotate(360deg)}}@keyframes stu-pulse{50%{opacity:.5}}
-@media (prefers-reduced-motion:reduce){[data-presets~="Loading"]::before,[data-presets~="Skeleton"]{animation:none}[data-presets~="Toggle"]::before{transition:none}}
+@media (prefers-reduced-motion:reduce){[data-presets]{animation:none!important}[data-presets~="Loading"]::before,[data-presets~="Skeleton"]{animation:none}:is([data-presets~="Toggle"],[data-presets~="Switch"])::before{transition:none}}
 </style></head><body><main id="app"></main><pre id="error" role="alert"></pre><script nonce="${nonce}">
 const properties=${literal(properties)};
 const objects=new Map(), bindings=new Map(), initializers=[];
@@ -588,6 +638,25 @@ function navigate(action,target){
 }
 function getObject(id){const element=objects.get(id);if(!element)throw new Error('Unknown object: '+id);if(element.dataset.kind!=='Editable-Text-Box')throw new Error('Set-Var requires an Editable-Text-Box: '+id);return element}
 function refresh(){for(const properties of bindings.values())for(const update of properties.values())update()}
+function setupHover(element,styles){
+  let hovered=false,focused=false,saved=null;
+  const update=()=>{
+    const active=hovered||focused;
+    if(active&&!saved){
+      saved={};
+      const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      for(const [key,value] of Object.entries(styles)){
+        if(reduced&&['scale','translate','rotate'].includes(key))continue;
+        saved[key]=element.style[key]||'';
+        element.style[key]=value;
+      }
+    }else if(!active&&saved){Object.assign(element.style,saved);saved=null}
+  };
+  element.addEventListener('mouseenter',()=>{hovered=true;update()});
+  element.addEventListener('mouseleave',()=>{hovered=false;update()});
+  element.addEventListener('focusin',()=>{focused=true;update()});
+  element.addEventListener('focusout',event=>{if(event.relatedTarget&&element.contains(event.relatedTarget))return;focused=false;update()});
+}
 function setup(element,behaviors){
   if(behaviors.includes('DropdownMenu')){const summary=document.createElement('summary');summary.textContent='Menu';element.append(summary);element.stuText=summary}
   if(behaviors.includes('Tooltip')){element.tabIndex=0}
@@ -605,18 +674,26 @@ function setProperty(element,property,value){
       if(element.dataset.kind==='Editable-Text-Box'){if(initial)element.value=result}
       else {if(!element.stuText){element.stuText=document.createElement('span');element.prepend(element.stuText)}element.stuText.textContent=result}
       if(element.dataset.presets.split(' ').includes('Tooltip'))element.title=result;
+    }else if(property==='Background-Image'){
+      const url=String(result);
+      if(url==='none')element.style.backgroundImage='none';
+      else {
+        if(!/^https?:\\/\\//i.test(url)&&!/^data:image\\/png;base64,/i.test(url))throw new Error('Background-Image requires an HTTP(S) image URL or a data:image/png;base64 URL');
+        element.style.backgroundImage='url('+JSON.stringify(url)+')';
+      }
     }else if(Object.hasOwn(properties,property))element.style[properties[property]]=result;
     else if(property==='Placeholder')element.placeholder=result;
     else if(property==='Title')element.title=result;
-    else if(property==='Checked')element.checked=Boolean(result);
+    else if(property==='Checked'){if(initial || element.stuChecked!==Boolean(result))element.checked=Boolean(result);element.stuChecked=Boolean(result)}
     else if(property==='Duration'){const duration=Number(result);if(!Number.isFinite(duration)||duration<0)throw new Error('Duration must be a non-negative number of milliseconds');element.stuDuration=duration}
+    else if(property==='Min'||property==='Step')element[property.toLowerCase()]=result;
     else if(property==='Value'||property==='Max'){
       if(element.dataset.presets.split(' ').includes('CircularProgress')){
         element.setAttribute(property==='Value'?'aria-valuenow':'aria-valuemax',result);
         const current=Number(element.getAttribute('aria-valuenow')||0),max=Number(element.getAttribute('aria-valuemax')||100);
         const percent=max>0?Math.max(0,Math.min(100,current/max*100)):0;
         element.style.background='radial-gradient(closest-side, white 70%, transparent 72%), conic-gradient(#2563eb '+percent+'%, #e2e8f0 0)';
-      }else element[property.toLowerCase()]=result;
+      }else if(property!=='Value'||initial||element.stuValue!==result){element[property.toLowerCase()]=result;if(property==='Value')element.stuValue=result}
     }
     initial=false;
   };

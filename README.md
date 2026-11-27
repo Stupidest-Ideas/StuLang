@@ -97,3 +97,7 @@ JavaScript uses CommonJS without transpilation. Acorn tokenizes embedded JavaScr
 [src](src) contains the maintained implementation; [main.js](main.js) is the CLI. The root [lexer.js](lexer.js) is a legacy reference prototype. The extension toolchain is generated from the maintained source using `extension:prepare`.
 
 Dependencies, generated toolchain copies, and VSIX packages are ignored by Git. Build a fresh `stulang-v1.vsix` for distribution; older local VSIX files are not version 1.0 release artifacts. No open-source license has been selected.
+
+### Stackable appearance presets
+
+Combine styles in headers, for example `Object; Container; MS(80%); Bar, Navbar, Rounded; Navigation: (...)`. Styles apply left to right, and positioning stays independent. The [style catalog](docs/LANGUAGE.md#stackable-style-catalog) lists colors, borders, shadows, typography, surfaces, sizes, hover effects, and animations.

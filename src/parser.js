@@ -154,7 +154,8 @@ class Parser {
     if (this.is('View') || this.is('Object')) {
       const kind = this.take().value;
       const header = [];
-      while (this.match(';')) header.push(this.expression(2));
+      while (this.match(';') || this.match(','))
+        header.push(this.expression(2));
       if (header.length < 2)
         this.error(`${kind} requires a type/layout and an ID`, token);
       const id = header.pop();
