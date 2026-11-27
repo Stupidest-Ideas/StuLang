@@ -9,6 +9,7 @@
     "stulang": "main.js"
   },
   "scripts": {
+    "package:win": "npx --yes @yao-pkg/pkg@^6 main.js --targets node18.20.8-win-x64 --output dist/stu.exe --compress GZip",
     "playground:build": "node scripts/build-playground.js",
     "check": "node main.js check examples/hello.stu",
     "extension:prepare": "node scripts/prepare-extension.js",

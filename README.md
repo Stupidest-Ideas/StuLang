@@ -4,6 +4,20 @@ StuLang is an experimental language with a Node.js lexer, AST parser, syntax che
 
 ## Install
 
+### Windows executable (no Node.js required)
+
+Download `stu.exe` from the **stu-windows-x64** artifact of the latest successful [Build Windows CLI](../../actions/workflows/windows-cli.yml) run, or from a GitHub release when one is published. Put `stu.exe` in a folder on your `PATH` (for example `%LOCALAPPDATA%\\StuLang`) and add that folder to `PATH`. Open a new terminal and run:
+
+```powershell
+stu --version
+stu check path\\to\\hello.stu
+stu run path\\to\\program.stu
+```
+
+The executable includes the CLI runtime and does not require Node.js or the StuLang repository. It is a portable single-file CLI rather than a graphical installer. The Windows build currently targets 64-bit Windows.
+
+### From source with Node.js
+
 Install [Node.js](https://nodejs.org/) (a current LTS release is recommended; the CLI requires Node.js 18 or newer). Download this repository with GitHub's **Code > Download ZIP** and extract it, or clone it using your repository URL. Open a terminal in the project folder:
 
 ```sh

@@ -1,5 +1,17 @@
 # Install and run StuLang 1.0
 
+## Windows executable (no Node.js required)
+
+Download `stu.exe` from the **stu-windows-x64** artifact of the latest successful [Build Windows CLI](../.github/workflows/windows-cli.yml) run, or from a GitHub release when one is published. Save it in a folder on your `PATH`, such as `%LOCALAPPDATA%\\StuLang`, add that folder to `PATH`, then open a new terminal:
+
+```powershell
+stu --version
+stu check path\\to\\hello.stu
+stu run path\\to\\program.stu
+```
+
+This is a portable single-file command line program for 64-bit Windows. It includes its runtime; it does not need Node.js or the StuLang repository. To build it yourself, use `npm run package:win` on the repository (the packaging step requires Node.js and an internet connection).
+
 ## Setup
 
 Install Node.js (current LTS recommended; CLI minimum 18) and download or clone this repository. Open a terminal in the folder containing `package.json`:
