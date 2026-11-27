@@ -10,35 +10,37 @@ JS.Run_JS {
 }
 
 View; FSA; CoinFlip: (
-    Object; Text-Box; MS(0%); Default; Result: (
+    Object; Text-Box; MS; Default; Result: (
         !Text = "**displayResult**":
     ):
+
     Object; Button; BMS(30%); Rounded; Flip: (
         !Text = "Flip":
+
         ?Clicked >
             result = Random.Choice(["Heads"; "Tails"]):
+
             JS.Run_JS {
                 const lastFlip = window.stats[window.stats.length - 1];
+
                 if (result === lastFlip) {
                     window.streak++;
-                    displayResult = window.streak + "x " + result;
+                    displayResult =  window.streak + "x " +result;
                 } else {
                     window.streak = 1;
                     displayResult = result;
                 }
+
                 window.stats.push(result);
-            }
-        <
-    ):
-    Object; Button; TMS(30%); Rounded; Stats: (
-        !Text = "Show Stats":
-        ?Clicked >
-            JS.Run_JS {
+
                 total = window.stats.length;
                 tailsCount = window.stats.filter(item => item === "Tails").length;
                 headsCount = window.stats.filter(item => item === "Heads").length;
             }
-            !Text = "Heads: **headsCount**  Tails: **tailsCount** (Total: **total**)":
         <
+    ):
+
+    Object; Container; TMS(30%); Rounded; Stats: (
+        !Text = "Heads: **headsCount**  Tails: **tailsCount** (Total: **total**)":
     ):
 )::
