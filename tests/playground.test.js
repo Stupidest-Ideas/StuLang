@@ -32,6 +32,8 @@ test('documentation includes guides, working anchors, and escaped code', () => {
 test('browser bundle compiles every example without Node globals', () => {
   const context = { window: {}, crypto: webcrypto };
   vm.runInNewContext(browserCompiler(), context);
+  assert.ok(Array.isArray(context.window.StuLang.vocabulary));
+  assert.ok(context.window.StuLang.vocabulary.includes('Rounded'));
   const examples = path.join(__dirname, '../examples');
   for (const file of fs
     .readdirSync(examples)
@@ -46,4 +48,19 @@ test('browser bundle compiles every example without Node globals', () => {
     () => context.window.StuLang.compile('View; broken'),
     /playground.stu/,
   );
+});
+
+test('editor initializes when an older compiler has no valid vocabulary', () => {
+  const code = fs.readFileSync(
+    path.join(__dirname, '../playground/editor.js'),
+    'utf8',
+  );
+  for (const vocabulary of [undefined, null, {}, 'old', ['Rounded']]) {
+    const context = {
+      window: { StuLang: { vocabulary } },
+      CodeMirror: { defineMode() {} },
+    };
+    vm.runInNewContext(code, context);
+    assert.equal(typeof context.window.createStuEditor, 'function');
+  }
 });

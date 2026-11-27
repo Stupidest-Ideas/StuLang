@@ -19,7 +19,9 @@
       ...types,
       ...properties,
       ...events,
-      ...window.StuLang.vocabulary,
+      ...(Array.isArray(window.StuLang.vocabulary)
+        ? window.StuLang.vocabulary
+        : []),
       'Random.Choice',
       'JS.Run_JS',
       'User-Text',

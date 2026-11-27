@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
 const { parse } = require('../src/parser');
 const { createPreview } = require('../src/preview');
 const { documentation } = require('./playground-docs');
@@ -59,7 +60,6 @@ function build() {
     path.join(root, 'stu.png'),
     path.join(destination, 'stu.png'),
   );
-  fs.writeFileSync(path.join(destination, 'index.html'), html);
   fs.writeFileSync(path.join(destination, 'compiler.js'), browserCompiler());
   fs.writeFileSync(path.join(destination, 'app.js'), read('playground/app.js'));
   fs.writeFileSync(path.join(destination, 'docs.html'), documentation());
@@ -93,6 +93,19 @@ function build() {
     read('playground/editor.js'),
   );
   fs.writeFileSync(path.join(destination, '.nojekyll'), '');
+  // Version every shell asset so a deployment cannot reuse an older compiler
+  // alongside a newer editor from the browser cache.
+  html = html.replace(
+    /(src|href)="([^"?]+\.(?:js|css))"/g,
+    (match, attribute, file) => {
+      const version = createHash('sha256')
+        .update(fs.readFileSync(path.join(destination, file)))
+        .digest('hex')
+        .slice(0, 12);
+      return `${attribute}="${file}?v=${version}"`;
+    },
+  );
+  fs.writeFileSync(path.join(destination, 'index.html'), html);
   console.log('Built dist/playground/index.html');
 }
 if (require.main === module) build();
