@@ -14,7 +14,7 @@ Print func =
 Print("Hello, StuLang!"):
 ```
 
-`Print` parses as a function call but has no built-in implementation in the preview.
+`Print` appends a text output line to the page. Multiple arguments are separated by spaces.
 
 Comments =
 
@@ -56,7 +56,7 @@ Var settings = Map("theme" = "dark"; "size" = 12):
 Var first = items[0]:
 ```
 
-Arrays and array literals run in the preview. Map literals and indexed member access parse, but do not execute in the preview.
+Arrays, maps, indexed access, and dotted member access execute in the browser. Maps use JavaScript objects with string keys.
 
 Operators =
 
@@ -70,7 +70,7 @@ score += 1:
 score++:
 ```
 
-Supported parser operators include `+ - * / % **`, `== != < > <= >=`, `&& || Or Not`, assignment `= += -= *= /=`, and postfix `++ --`. Exponentiation and assignment associate right to left. The browser preview supports `+ - * / % **`, comparisons, `&& ||`, assignment `=`, and the small expression set used for variables and events. Compound assignments and postfix updates are parser features, not fully implemented preview behavior.
+Supported parser operators include `+ - * / % **`, `== != < > <= >=`, `&& || Or Not`, assignment `= += -= *= /=`, and postfix `++ --`. Exponentiation and assignment associate right to left. The compiler implements these operators, including unary operators, compound assignment, and postfix updates.
 
 ## Functions
 
@@ -98,7 +98,7 @@ Import =
 Imp(Random):
 ```
 
-Imports are parsed but not resolved. The preview's `Random.Choice` special case needs no import.
+`Imp(Random)` and `Imp(Time)` enable the built-in browser modules (also available without imports). Unknown modules report a compilation error; filesystem/package imports are not supported.
 
 Async function =
 
@@ -108,7 +108,7 @@ Async Func Load(): (
 ):
 ```
 
-## Conditions and loops (parser only)
+## Conditions and loops
 
 If / Elif / Else =
 
@@ -148,7 +148,7 @@ For(i; 0; 10; 1) >
 <
 ```
 
-The parser accepts three or four arguments and requires an identifier first; runtime range behavior is not implemented.
+`For(variable; start; end; step)` excludes the end value. The step defaults to 1 and may be negative, but must be finite and nonzero. Loop variables are local to the loop. `ForEach` iterates iterable values, such as arrays and strings.
 
 ForEach =
 
@@ -422,7 +422,9 @@ Random choice (preview supported) =
 Var result = Random.Choice(["Heads"; "Tails"]):
 ```
 
-Custom condition event (parser only) =
+Custom conditions are checked during initial rendering and UI refreshes. They run once when the condition changes from false to true, including an initially true condition. They do not poll external JavaScript changes.
+
+Custom condition event (preview and compiler supported) =
 
 ```stu
 ?Custom_if(score > 10) >
@@ -430,7 +432,7 @@ Custom condition event (parser only) =
 <
 ```
 
-Async event (parser only) =
+Async event (preview and compiler supported) =
 
 ```stu
 Async ?Clicked >
@@ -438,7 +440,9 @@ Async ?Clicked >
 <
 ```
 
-Timed action (parser only) =
+`Time.Wait(duration)` returns a promise for `Await`; its action form schedules the body once. Durations accept milliseconds as numbers or `ms`/`s` units. Errors in asynchronous events and timed actions appear in the preview error panel. Other unit literals remain strings, suitable for CSS properties.
+
+Timed action (preview and compiler supported) =
 
 ```stu
 Time.Wait(1s) >
@@ -446,7 +450,7 @@ Time.Wait(1s) >
 <
 ```
 
-Units (parser only outside supported percentage headers) =
+Units (preview and compiler supported) =
 
 ```stu
 Var width = 100px:
