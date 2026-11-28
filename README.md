@@ -147,6 +147,42 @@ The shared preview and HTML compiler support Print, conditions, loops, async/awa
 
 ## Development
 
+### Regression tests
+
+`npm test` checks the lexer, parser, all language-reference snippets, operators,
+functions, control flow, CLI commands and errors, navigation, compiler output,
+presets, bindings, and playground builds. It also generates the browser object API
+fixture.
+
+For real DOM checks, use Node.js 20 or newer:
+
+```sh
+npm ci
+npx playwright install chromium firefox
+npm run test:browser
+```
+
+The browser suite runs in Chromium and Firefox. It executes the object API
+fixture (128 assertions), every registered preset with compatible object types,
+reactive size/color overrides, all position anchors, hover/focus and animation
+presets, reduced motion, loading/progress, visibility, asynchronous events,
+runtime errors, and every example including timed actions. The preset/property
+matrices expand automatically when registry entries are added. GitHub Actions
+runs the Node suite on Node 18, 20, 22, and 24 and the browser suite on Node 22.
+
+These checks cover the documented feature families; they do not prove every
+possible program or combination of presets is correct. Type annotations remain
+metadata, as described above. Native VS Code UI and packaged Windows executables
+are separate integration surfaces; the suite tests the extension's preview
+integration with a VS Code mock and the CLI through Node.
+
+To use an installed Edge browser for the Chromium project on Windows:
+
+```powershell
+$env:STU_BROWSER_CHANNEL = 'msedge'
+npx playwright test --project=chromium
+```
+
 ```sh
 npm ci
 npm run check

@@ -735,6 +735,7 @@ section{display:flex;flex-direction:column;gap:24px}
 button{padding:14px;border:0;background:var(--vscode-button-background,#1673c9);color:var(--vscode-button-foreground,white);cursor:pointer}
 #error{color:#e66;white-space:pre-wrap}
 [data-kind]{box-sizing:border-box}
+[data-kind][hidden]{display:none!important}
 progress{appearance:none;border:0;background:#e2e8f0;color:#2563eb;accent-color:currentColor}
 progress::-webkit-progress-bar{background:#e2e8f0;border-radius:inherit}
 progress::-webkit-progress-value{background:currentColor;border-radius:inherit}

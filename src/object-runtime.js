@@ -43,6 +43,12 @@ function installObjectRuntime({
     disabled: e.disabled,
     readOnly: e.readOnly,
     presets: e.dataset.presets,
+    progress: e.dataset.presets.split(' ').includes('CircularProgress')
+      ? {
+          value: e.getAttribute('aria-valuenow'),
+          max: e.getAttribute('aria-valuemax'),
+        }
+      : null,
   });
   function remember(e) {
     if (!originals.has(e)) originals.set(e, snapshot(e));
@@ -267,7 +273,10 @@ function installObjectRuntime({
           return e.stuText?.textContent ?? e.value ?? e.textContent;
         if (name === 'User-Text') return e.value;
         if (name === 'Checked') return !!e.checked;
-        if (name === 'Value') return e.value;
+        if (name === 'Value')
+          return e.dataset.presets.split(' ').includes('CircularProgress')
+            ? Number(e.getAttribute('aria-valuenow') || 0)
+            : e.value;
         return (
           e.style[properties[name]] || getComputedStyle(e)[properties[name]]
         );
@@ -319,6 +328,15 @@ function installObjectRuntime({
           });
           e.style.cssText = s.css;
           e.dataset.presets = s.presets;
+          if (s.progress) {
+            for (const [attribute, value] of [
+              ['aria-valuenow', s.progress.value],
+              ['aria-valuemax', s.progress.max],
+            ]) {
+              if (value === null) e.removeAttribute(attribute);
+              else e.setAttribute(attribute, value);
+            }
+          }
           styleStates.delete(e);
           for (const key of [
             'value',

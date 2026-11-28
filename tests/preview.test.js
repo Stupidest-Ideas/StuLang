@@ -72,6 +72,56 @@ function render(source, options = {}) {
   };
 }
 
+test('arithmetic, comparison, logical, assignment and update operators execute', () => {
+  const expressions = [
+    ['2 + 3 * 4', '14'],
+    ['(2 + 3) * 4', '20'],
+    ['2 ** 3 ** 2', '512'],
+    ['9 / 2', '4.5'],
+    ['9 % 4', '1'],
+    ['7 - 3', '4'],
+    ['-2 ** 2', '-4'],
+    ['2 == 2', 'true'],
+    ['2 != 3', 'true'],
+    ['2 < 3', 'true'],
+    ['3 > 2', 'true'],
+    ['2 <= 2', 'true'],
+    ['2 >= 2', 'true'],
+    ['True && False', 'false'],
+    ['False || True', 'true'],
+    ['False Or True', 'true'],
+    ['Not True', 'false'],
+  ];
+  for (const [expression, expected] of expressions) {
+    const { elements } = render(`Print(${expression}):`);
+    assert.equal(
+      elements.find((e) => e.tagName === 'pre').textContent,
+      expected,
+      expression,
+    );
+  }
+  const { elements } = render(
+    'Var a = 10: a += 2: a -= 3: a *= 4: a /= 6: a++: a--: Var b = 0: b = a = 8: Print(a; b):',
+  );
+  assert.equal(elements.find((e) => e.tagName === 'pre').textContent, '8 8');
+});
+
+test('default parameters, nested functions, recursion, maps and lexical scope execute', () => {
+  const { elements } = render(`
+    Func Add(a; b = 2): ( Return(a + b): ):
+    Func Outer(value): ( Func Inner(): (Return(value + 1):): Return(Inner()): ):
+    Func Factorial(n): (If(n <= 1) > Return(1): < Return(n * Factorial(n - 1)):):
+    Var data = Map("answer" = 1): data.answer += 2: data["extra"] = 4:
+    Var values = [1; 2]: values[0] = 5:
+    Con fixed = 9: Set mutable = 1: mutable = 2:
+    Print(Add(3); Outer(6); Factorial(5); data.answer; data.extra; values[0]; fixed; mutable):
+  `);
+  assert.equal(
+    elements.find((e) => e.tagName === 'pre').textContent,
+    '5 7 120 3 4 5 9 2',
+  );
+});
+
 test('control flow, maps, operators and errors execute in compiled HTML', () => {
   const { elements } = render(`
     Imp(Random): Imp(Time):

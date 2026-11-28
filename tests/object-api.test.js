@@ -331,14 +331,18 @@ JS.Run_JS {
 }:
 ${checks.join('\n')}
 JS.Run_JS {
-  setTimeout(()=>{
+  let resizeAttempts = 0;
+  function finishTests(){
+    // ResizeObserver is delivered on a rendering frame, not within a fixed 100ms.
+    if(!resized && resizeAttempts++ < 60){setTimeout(finishTests,50);return}
     try{
       verify(created, 'On-Create fired');verify(resized, 'On-Resize fired');
       const aligned=document.getElementById('AlignmentCheck');
       verify(aligned.style.textAlign==='center' && aligned.style.justifyContent==='center','Alignment centers flex text');
       document.body.dataset.testStatus='passed';
     }catch(error){document.getElementById('error').textContent=error.message;document.body.dataset.testStatus='failed'}
-  },100);
+  }
+  setTimeout(finishTests,0);
 }:
 `;
 
