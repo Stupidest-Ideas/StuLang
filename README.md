@@ -5,6 +5,7 @@ Welcome to the very first release of **StuLang**! StuLang is an easier way to bu
 * **Documentation:** Check out [`LANGUAGE.md`](LANGUAGE.md) to learn the syntax.
 * **Video Tutorial:** Watch the walkthrough on the [TechnicallyStupidest YouTube channel](https://youtube.com) *(yayyy)*.
 * **Transparency Note:** AI helped create StuLang and its documentation *(wow, boo)*.
+* **Play Ground:** Check out [https://stulang.oneapp.dev](https://stulang.oneapp.dev/) to code!
 
 ### Want to Contribute?
 ---
