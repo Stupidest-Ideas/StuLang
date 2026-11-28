@@ -414,7 +414,7 @@ Percentage anchor forms such as `MS(70%)` and `BMS(30%)` position at the same po
 
 Input presets require `Editable-Text-Box`; `Toggle` requires `CheckBox`; table presets require `Table`; progress presets require `Progress`; `IconButton` requires `Button`; and `DropdownMenu` requires `Container`, `SideBar`, or `NavBar`. Unknown or incompatible presets cause an error during preview or compilation. Syntax checking alone does not resolve presets.
 
-`PasswordInput`, `NumberInput`, and `SearchInput` select input types. `DropdownMenu` uses an expandable native disclosure; `Toggle` is a checkbox switch. `Toast` hides after 5 seconds by default; `!Duration` specifies milliseconds. `Progress` accepts `!Value` and `!Max`. `Tooltip` uses the text as a native tooltip, or accepts `!Title`. Loading animations respect reduced-motion preferences.
+`PasswordInput`, `NumberInput`, and `SearchInput` select input types. `DropdownMenu` uses an expandable native disclosure; `Toggle` is a checkbox switch. `Toast` hides after 5 seconds by default; `!Duration` specifies milliseconds. `Progress` accepts `!Value` and `!Max`. `Tooltip` uses the text as a native tooltip, or accepts `!Title`. Loading animations respect reduced-motion preferences. Resize any object with `Width`, `Height`, `Min-Width`, `Max-Width`, `Min-Height`, and `Max-Height`, change its text and loading indicator together with `Font-Size`, or scale it visually with `Scale(Object; 1.5)`. The `Loading` spinner uses `em` units and follows the object's `Font-Size`.
 
 Random choice (preview supported) =
 

@@ -34,6 +34,130 @@ source.setAttribute('autocomplete', 'off');
 source.value = window.StuLang.example;
 editorPane.append(label, source);
 const editor = window.createStuEditor(source);
+const files = new Map([['main.stu', editor.getDoc()]]);
+let activeFile = 'main.stu';
+try {
+  const saved = JSON.parse(localStorage.getItem('stulang-files'));
+  if (
+    Array.isArray(saved) &&
+    saved.length &&
+    saved.every(
+      (entry) =>
+        Array.isArray(entry) &&
+        typeof entry[0] === 'string' &&
+        entry[0].endsWith('.stu') &&
+        typeof entry[1] === 'string',
+    )
+  ) {
+    files.clear();
+    for (const [name, text] of saved)
+      files.set(name, new CodeMirror.Doc(text, 'stulang'));
+    activeFile = files.keys().next().value;
+    editor.swapDoc(files.get(activeFile));
+  }
+} catch {
+  /* Storage may be unavailable for local files. */
+}
+function saveFiles() {
+  try {
+    localStorage.setItem(
+      'stulang-files',
+      JSON.stringify([...files].map(([name, doc]) => [name, doc.getValue()])),
+    );
+  } catch {
+    /* Source downloads remain available when browser storage is unavailable. */
+  }
+}
+window.addEventListener('pagehide', saveFiles);
+const fileBar = document.createElement('div');
+fileBar.className = 'file-bar';
+const fileSelect = document.createElement('select');
+fileSelect.setAttribute('aria-label', 'Source file');
+fileBar.append(fileSelect);
+label.before(fileBar);
+function renderFiles() {
+  fileSelect.replaceChildren(
+    ...[...files.keys()].map((name) => new Option(name, name)),
+  );
+  fileSelect.value = activeFile;
+}
+function selectFile(name) {
+  if (!files.has(name)) throw new Error('File not found: ' + name);
+  activeFile = name;
+  editor.swapDoc(files.get(name));
+  renderFiles();
+  compile();
+  editor.focus();
+}
+function fileAction(text, action) {
+  const button = document.createElement('button');
+  button.textContent = text;
+  button.addEventListener('click', action);
+  fileBar.append(button);
+}
+function askName(initial) {
+  const name = prompt(
+    'File name (for example pages/about.stu)',
+    initial,
+  )?.trim();
+  if (!name) return;
+  if (!/^[\w-]+(?:\/[\w-]+)*\.stu$/.test(name) || files.has(name)) {
+    alert(
+      'Use a unique .stu file name with letters, numbers, dashes, or folders.',
+    );
+    return;
+  }
+  return name;
+}
+fileSelect.addEventListener('change', () => selectFile(fileSelect.value));
+fileAction('New file', () => {
+  const name = askName('page.stu');
+  if (!name) return;
+  files.set(name, new CodeMirror.Doc('View; FSA; Page: ()::', 'stulang'));
+  selectFile(name);
+});
+fileAction('Rename', () => {
+  const name = askName(activeFile);
+  if (!name) return;
+  const doc = files.get(activeFile);
+  files.delete(activeFile);
+  files.set(name, doc);
+  selectFile(name);
+});
+fileAction('Delete', () => {
+  if (files.size === 1 || !confirm('Delete ' + activeFile + '?')) return;
+  files.delete(activeFile);
+  selectFile(files.keys().next().value);
+});
+const importFiles = document.createElement('input');
+importFiles.type = 'file';
+importFiles.accept = '.stu';
+importFiles.multiple = true;
+importFiles.hidden = true;
+fileBar.append(importFiles);
+fileAction('Open files', () => importFiles.click());
+importFiles.addEventListener('change', async () => {
+  for (const file of importFiles.files) {
+    if (!file.name.endsWith('.stu')) continue;
+    if (files.has(file.name) && !confirm('Replace ' + file.name + '?'))
+      continue;
+    files.set(file.name, new CodeMirror.Doc(await file.text(), 'stulang'));
+    activeFile = file.name;
+  }
+  selectFile(activeFile);
+  importFiles.value = '';
+});
+fileAction('Save source', () => {
+  const url = URL.createObjectURL(
+    new Blob([editor.getValue()], { type: 'text/plain' }),
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = activeFile.split('/').pop();
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+renderFiles();
 label.addEventListener('click', () => editor.focus());
 
 const tabs = document.createElement('div');
@@ -65,10 +189,17 @@ function showTab(html) {
 previewTab.addEventListener('click', () => showTab(false));
 htmlTab.addEventListener('click', () => showTab(true));
 function compile() {
+  saveFiles();
   try {
-    compiled = window.StuLang.compile(editor.getValue());
+    clearTimeout(liveCompileTimer);
+    compiled = window.StuLang.compile(editor.getValue(), {
+      filename: activeFile,
+    });
     output.value = compiled;
-    frame.srcdoc = compiled;
+    frame.srcdoc = window.StuLang.compile(editor.getValue(), {
+      filename: activeFile,
+      playground: true,
+    });
     copy.disabled = false;
     download.disabled = false;
     status.textContent = 'Compiled. Preview and HTML are up to date.';
@@ -85,6 +216,48 @@ function compile() {
 }
 document.getElementById('Compile').addEventListener('click', compile);
 let liveCompileTimer;
+const pageHistory = [];
+let historyIndex = -1;
+window.addEventListener('message', (event) => {
+  if (
+    event.source !== frame.contentWindow ||
+    event.data?.type !== 'stu-navigate'
+  )
+    return;
+  const { action, target } = event.data;
+  try {
+    if (action === 'Reload') return compile();
+    if (action === 'Back' || action === 'Forward') {
+      const next = historyIndex + (action === 'Back' ? -1 : 1);
+      if (next >= 0 && next < pageHistory.length) {
+        selectFile(pageHistory[next]);
+        historyIndex = next;
+      }
+      return;
+    }
+    if (typeof target !== 'string') return;
+    if (/^https?:\/\//i.test(target)) {
+      window.open(target, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    const resolved = new URL(target, 'https://project.local/' + activeFile);
+    const name = decodeURIComponent(resolved.pathname.slice(1));
+    if (!files.has(name)) throw new Error('File not found: ' + name);
+    if (pageHistory[historyIndex] !== activeFile) {
+      pageHistory.splice(++historyIndex);
+      pageHistory.push(activeFile);
+    }
+    if (action === 'Replace') pageHistory[historyIndex] = name;
+    else {
+      pageHistory.splice(++historyIndex);
+      pageHistory.push(name);
+    }
+    selectFile(name);
+  } catch (error) {
+    status.textContent = error.message;
+    status.dataset.error = 'true';
+  }
+});
 editor.on('change', () => {
   compiled = '';
   copy.disabled = true;
@@ -148,6 +321,63 @@ document.getElementById('ShowDocs').addEventListener('click', () => {
 document.getElementById('ShowPlayground').addEventListener('click', () => {
   location.hash = 'playground';
 });
+const workspace = document.getElementById('Workspace');
+const divider = document.createElement('div');
+divider.className = 'pane-divider';
+divider.tabIndex = 0;
+divider.setAttribute('role', 'separator');
+divider.setAttribute('aria-label', 'Resize editor and preview');
+divider.setAttribute('aria-valuemin', '20');
+divider.setAttribute('aria-valuemax', '80');
+editorPane.after(divider);
+let split = 50;
+const narrow = matchMedia('(max-width: 760px)');
+function resizePanes(value) {
+  split = Math.max(20, Math.min(80, value));
+  workspace.style.setProperty('--editor-share', split + 'fr');
+  workspace.style.setProperty('--preview-share', 100 - split + 'fr');
+  divider.setAttribute('aria-valuenow', String(Math.round(split)));
+  divider.setAttribute(
+    'aria-orientation',
+    narrow.matches ? 'horizontal' : 'vertical',
+  );
+  editor.refresh();
+}
+divider.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0) return;
+  divider.setPointerCapture(event.pointerId);
+  workspace.classList.add('resizing');
+});
+divider.addEventListener('pointermove', (event) => {
+  if (!divider.hasPointerCapture(event.pointerId)) return;
+  const bounds = workspace.getBoundingClientRect();
+  resizePanes(
+    narrow.matches
+      ? ((event.clientY - bounds.top) / bounds.height) * 100
+      : ((event.clientX - bounds.left) / bounds.width) * 100,
+  );
+});
+const stopResize = () => workspace.classList.remove('resizing');
+divider.addEventListener('lostpointercapture', stopResize);
+divider.addEventListener('pointerup', (event) => {
+  divider.releasePointerCapture(event.pointerId);
+  stopResize();
+});
+divider.addEventListener('keydown', (event) => {
+  const delta = { ArrowLeft: -5, ArrowUp: -5, ArrowRight: 5, ArrowDown: 5 }[
+    event.key
+  ];
+  if (delta || event.key === 'Home' || event.key === 'End') {
+    event.preventDefault();
+    resizePanes(
+      event.key === 'Home' ? 20 : event.key === 'End' ? 80 : split + delta,
+    );
+  }
+});
+divider.addEventListener('dblclick', () => resizePanes(50));
+narrow.addEventListener('change', () => resizePanes(split));
+new ResizeObserver(() => editor.refresh()).observe(editorPane);
+resizePanes(50);
 window.addEventListener('hashchange', showPage);
 showPage();
 showTab(false);

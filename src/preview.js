@@ -742,7 +742,7 @@ button{padding:14px;border:0;background:var(--vscode-button-background,#1673c9);
 :is([data-presets~="Toggle"],[data-presets~="Switch"])::before{content:'';display:block;width:18px;height:18px;margin:3px;border-radius:50%;background:white;transition:transform .2s}
 :is([data-presets~="Toggle"],[data-presets~="Switch"]):checked::before{transform:translateX(20px)}
 [data-presets~="SearchInput"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10' cy='10' r='6' fill='none' stroke='%2364748b' stroke-width='2'/%3E%3Cpath d='M15 15l5 5' stroke='%2364748b' stroke-width='2'/%3E%3C/svg%3E");background-position:10px center;background-size:16px;background-repeat:no-repeat}
-[data-presets~="Loading"]::before{content:'';display:inline-block;width:20px;height:20px;border:3px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:stu-spin 1s linear infinite}
+[data-presets~="Loading"]::before{content:'';display:inline-block;width:1em;height:1em;border:0.125em solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:stu-spin 1s linear infinite}
 @keyframes stu-fade-in{from{opacity:0}to{opacity:1}}
 @keyframes stu-slide-in{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
 @keyframes stu-rotate{to{rotate:360deg}}
@@ -775,9 +775,11 @@ function navigate(action,target){
     }
   }
   ${
-    options.webview
-      ? `vscode.postMessage({type:'navigate',action,target});`
-      : `
+    options.playground
+      ? `parent.postMessage({type:'stu-navigate',action,target}, '*');`
+      : options.webview
+        ? `vscode.postMessage({type:'navigate',action,target});`
+        : `
   if(action==='Back')return window.history.back();
   if(action==='Forward')return window.history.forward();
   if(action==='Reload')return window.location.reload();

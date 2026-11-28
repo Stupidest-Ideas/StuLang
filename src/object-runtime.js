@@ -81,6 +81,14 @@ function installObjectRuntime({
     e.style.top = parseFloat(e.style.top) + y - actual.top + 'px';
   }
   function styles(e, names) {
+    const animationStack = (list) =>
+      list
+        .map((name) => presets[name]?.style?.animation)
+        .filter(Boolean)
+        .join(';');
+    const preserveAnimation =
+      animationStack(e.dataset.presets.split(' ')) === animationStack(names);
+    const animation = e.style.animation;
     let state = styleStates.get(e);
     if (!state) {
       const names = e.dataset.presets.split(' ').filter(Boolean);
@@ -119,6 +127,7 @@ function installObjectRuntime({
       Object.assign(hover, p.hover);
     }
     setupHover(e, hover);
+    if (preserveAnimation) e.style.animation = animation;
     Object.assign(e.style, e.stuLayout || {});
     e.dataset.presets = names.join(' ');
   }

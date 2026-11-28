@@ -86,8 +86,11 @@ textarea:focus-visible {
 }
 #Workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, var(--editor-share, 50fr)) 12px minmax(
+      0,
+      var(--preview-share, 50fr)
+    );
+  gap: 0;
 }
 #EditorPane,
 #ResultPane {
@@ -152,11 +155,67 @@ iframe {
   }
   #Workspace {
     grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, var(--editor-share, 50fr)) 12px minmax(
+        0,
+        var(--preview-share, 50fr)
+      );
+    height: 1100px;
   }
   #EditorPane,
   #ResultPane {
-    height: 540px;
+    height: 100%;
     min-height: 0;
+  }
+}
+.file-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px;
+  border-bottom: 1px solid #364052;
+}
+.file-bar button,
+.file-bar select {
+  background: #272e3b;
+  color: #edf1f7;
+  border: 1px solid #52647d;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 12px;
+  max-width: 100%;
+}
+.pane-divider {
+  cursor: col-resize;
+  touch-action: none;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    transparent 4px,
+    #52647d 4px,
+    #52647d 8px,
+    transparent 8px
+  );
+}
+.pane-divider:focus-visible,
+.pane-divider:hover {
+  outline: 2px solid #8ad8b2;
+}
+.resizing {
+  user-select: none;
+}
+.resizing iframe {
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .pane-divider {
+    cursor: row-resize;
+    background: linear-gradient(
+      transparent 4px,
+      #52647d 4px,
+      #52647d 8px,
+      transparent 8px
+    );
   }
 }
 .CodeMirror {
