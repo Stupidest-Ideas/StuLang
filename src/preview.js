@@ -4,7 +4,7 @@ const { randomBytes } = require('node:crypto');
 const { properties, presets, resolvePreset, POSITIONS } = require('./presets');
 const { installObjectRuntime, commands, arities } = require('./object-runtime');
 
-// A deliberately small browser backend. Reject unsupported syntax explicitly.
+// Shared browser compiler for standalone HTML and the editor preview.
 function createPreview(ast, options = {}) {
   let context = null;
   let contextKind = null;
@@ -122,6 +122,8 @@ function createPreview(ast, options = {}) {
     );
   };
   const literal = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
+  const block = (nodes, extra = []) =>
+    withScope(nodes, extra, () => nodes.map(statement).join('\n'));
   function expression(node) {
     switch (node.type) {
       case 'Literal':
@@ -131,6 +133,10 @@ function createPreview(ast, options = {}) {
           .map((part, i) => (i % 2 ? `String(${name(part)})` : literal(part)))
           .join(' + ');
       case 'Identifier':
+        if (!scopes.some((scope) => scope.has(node.name))) {
+          if (node.name === 'Time') return 'timeAPI';
+          if (node.name === 'Random') return 'randomAPI';
+        }
         if (node.name === 'User-Value' && context)
           return `Number(${context}.value)`;
         if (node.name === 'User-Checked' && context)
@@ -139,6 +145,14 @@ function createPreview(ast, options = {}) {
         return name(node.name);
       case 'ArrayExpression':
         return `[${node.elements.map(expression).join(',')}]`;
+      case 'MapExpression':
+        return `Object.fromEntries([${node.entries.map(({ key, value }) => `[${expression(key)},${expression(value)}]`).join(',')}])`;
+      case 'UnaryExpression':
+        return `(${node.operator === 'Not' ? '!' : node.operator}${expression(node.argument)})`;
+      case 'AwaitExpression':
+        return `(await ${expression(node.argument)})`;
+      case 'UpdateExpression':
+        return `(${expression(node.argument)}${node.operator})`;
       case 'MemberExpression':
         if (
           !node.computed &&
@@ -148,7 +162,7 @@ function createPreview(ast, options = {}) {
         ) {
           return '((items) => items[Math.floor(Math.random() * items.length)])';
         }
-        return fail(node);
+        return `${expression(node.object)}[${node.computed ? expression(node.property) : literal(node.property)}]`;
       case 'BinaryExpression':
         if (
           ![
@@ -168,10 +182,11 @@ function createPreview(ast, options = {}) {
             '>=',
             '&&',
             '||',
+            'Or',
           ].includes(node.operator)
         )
           return fail(node);
-        return `(${expression(node.left)} ${node.operator} ${expression(node.right)})`;
+        return `(${expression(node.left)} ${node.operator === 'Or' ? '||' : node.operator} ${expression(node.right)})`;
       case 'AssignmentExpression':
         if (
           node.left.type === 'PropertyReference' &&
@@ -195,12 +210,14 @@ function createPreview(ast, options = {}) {
             return fail(node);
           return `setProperty(${context}, ${literal(node.left.name)}, () => ${propertyValue(node.left.name, node.right)})`;
         }
-        if (node.left.type !== 'Identifier' || node.operator !== '=')
+        if (!['Identifier', 'MemberExpression'].includes(node.left.type))
           return fail(node);
-        return `(${expression(node.left)} = ${expression(node.right)})`;
+        return `(${expression(node.left)} ${node.operator} ${expression(node.right)})`;
       case 'CallExpression':
         if (node.callee.type === 'Identifier') {
           const command = node.callee.name;
+          if (command === 'Print')
+            return `print(${node.arguments.map(expression).join(',')})`;
           const argument = (value) =>
             value.type === 'Identifier' &&
             !scopes.some((scope) => scope.has(value.name))
@@ -300,8 +317,54 @@ function createPreview(ast, options = {}) {
   }
   function statement(node) {
     switch (node.type) {
+      case 'EventDeclaration':
+        if (node.name !== 'Custom_if' || node.arguments.length !== 1)
+          return fail(node);
+        return `watchers.push({active:false, test:()=>${expression(node.arguments[0])}, run:${node.async ? 'async ' : ''}()=>{try {${block(node.body)}}catch(error){showError(error)}}});`;
+      case 'ImportDeclaration':
+        if (!['Random', 'Time'].includes(node.name))
+          throw new Error(`Unknown browser module: ${node.name}`);
+        return '';
+      case 'IfStatement':
+        return (
+          node.branches
+            .map(
+              (branch, i) =>
+                `${i ? 'else ' : ''}if (${expression(branch.condition)}) {${block(branch.body)}}`,
+            )
+            .join(' ') +
+          (node.alternate ? ` else {${block(node.alternate)}}` : '')
+        );
+      case 'RepeatStatement': {
+        const id = javascriptCounter++;
+        return `for (let __repeat${id}=0, __count${id}=${expression(node.arguments[0])}; __repeat${id}<__count${id}; __repeat${id}++) {${block(node.body)}}`;
+      }
+      case 'WhileStatement':
+        return `while (${expression(node.arguments[0])}) {${block(node.body)}}`;
+      case 'ForEachStatement':
+        return `for (let ${name(node.arguments[0].name)} of ${expression(node.arguments[1])}) {${block(node.body, [node.arguments[0].name])}}`;
+      case 'ForStatement': {
+        const [variable, start, end, step] = node.arguments;
+        const id = javascriptCounter++,
+          v = name(variable.name);
+        return `{const __end${id}=${expression(end)}, __step${id}=${step ? expression(step) : '1'}; if (!Number.isFinite(__step${id}) || __step${id}===0) throw new Error('For step must be finite and nonzero'); for (let ${v}=${expression(start)}; __step${id}>0 ? ${v}<__end${id} : ${v}>__end${id}; ${v}+=__step${id}) {${block(node.body, [variable.name])}}}`;
+      }
+      case 'BreakStatement':
+        return 'break;';
+      case 'ContinueStatement':
+        return 'continue;';
+      case 'ThrowStatement':
+        return `throw ${expression(node.argument)};`;
+      case 'TryStatement':
+        return `try {${block(node.body)}}${node.handler ? ` catch (${name(node.handler.param)}) {${block(node.handler.body, [node.handler.param])}}` : ''}${node.finalizer ? ` finally {${block(node.finalizer)}}` : ''}`;
       case 'ActionStatement': {
         const call = node.expression;
+        if (
+          call.callee.object?.name === 'Time' &&
+          call.callee.property === 'Wait' &&
+          call.arguments.length === 1
+        )
+          return `setTimeout(async () => {try {${block(node.body)} refresh();} catch(error){showError(error)}}, duration(${expression(call.arguments[0])}));`;
         if (
           ![
             'On-Click',
@@ -344,7 +407,7 @@ function createPreview(ast, options = {}) {
           node.body,
           node.params.map((p) => p.name),
           () =>
-            `function ${name(node.name)}(${node.params.map((p) => name(p.name) + (p.defaultValue ? ` = ${expression(p.defaultValue)}` : '')).join(',')}) {${node.body.map(statement).join('\n')}}`,
+            `${node.async ? 'async ' : ''}function ${name(node.name)}(${node.params.map((p) => name(p.name) + (p.defaultValue ? ` = ${expression(p.defaultValue)}` : '')).join(',')}) {${node.body.map(statement).join('\n')}}`,
         );
       case 'ReturnStatement':
         return `return ${node.argument ? expression(node.argument) : ''};`;
@@ -589,7 +652,6 @@ function createPreview(ast, options = {}) {
           ['Clicked', 'Hovered', 'Unhovered', 'Input', 'Changed'].includes(
             child.name,
           ) &&
-          !child.async &&
           !child.arguments.length
         ) {
           const body = withScope(child.body, [], () =>
@@ -602,7 +664,7 @@ function createPreview(ast, options = {}) {
             Input: 'input',
             Changed: 'change',
           }[child.name];
-          code += `${element}.addEventListener(${literal(eventName)}, () => {try {${body} refresh();} catch (error) {showError(error);}});\n`;
+          code += `${element}.addEventListener(${literal(eventName)}, ${child.async ? 'async ' : ''}() => {try {${body} refresh();} catch (error) {showError(error);}});\n`;
           if (
             child.name === 'Clicked' &&
             ![
@@ -644,7 +706,7 @@ function createPreview(ast, options = {}) {
           child.type === 'ExpressionStatement'
         ) {
           code += statement(child);
-        } else fail(child);
+        } else code += statement(child);
       }
       return code;
     });
@@ -695,7 +757,12 @@ button{padding:14px;border:0;background:var(--vscode-button-background,#1673c9);
 </style></head><body><main id="app"></main><pre id="error" role="alert"></pre><script nonce="${nonce}">
 const properties=${literal(properties)};
 const objects=new Map(), bindings=new Map(), initializers=[];
-const showError=error=>document.getElementById('error').textContent=error.message;
+const showError=error=>document.getElementById('error').textContent=error?.message ?? String(error);
+const watchers=[];
+function print(...values){const line=document.createElement('pre');line.textContent=values.map(String).join(' ');document.getElementById('app').append(line)}
+function duration(value){const match=String(value).match(/^(\\d+(?:\\.\\d+)?)(ms|s)?$/);if(!match)throw new Error('Time.Wait requires a non-negative duration');return Number(match[1])*(match[2]==='s'?1000:1)}
+const timeAPI={Wait:value=>new Promise(resolve=>setTimeout(resolve,duration(value)))};
+const randomAPI={Choice:items=>items[Math.floor(Math.random()*items.length)]};
 window.addEventListener('error',event=>showError(event.error || new Error(event.message)));
 ${options.webview ? `const vscode=acquireVsCodeApi();` : ''}
 function navigate(action,target){
@@ -721,7 +788,7 @@ function navigate(action,target){
   }
 }
 function getObject(id){const element=objects.get(id);if(!element)throw new Error('Unknown object: '+id);if(element.dataset.kind!=='Editable-Text-Box')throw new Error('Set-Var requires an Editable-Text-Box: '+id);return element}
-function refresh(){for(const properties of bindings.values())for(const update of properties.values())update()}
+function refresh(){for(const watcher of watchers){const active=Boolean(watcher.test());if(active&&!watcher.active){watcher.active=true;const result=watcher.run();if(result?.then)result.then(refresh,showError)}else watcher.active=active}for(const properties of bindings.values())for(const update of properties.values())update()}
 function setupHover(element,styles){
   element.stuHoverCleanup?.();
   let hovered=false,focused=false,saved=null;
@@ -800,12 +867,12 @@ function setProperty(element,property,value){
   entries.set(property,update);
 }
 const objectAPI=(${installObjectRuntime.toString()})({objects,bindings,properties,presets:${literal(presets)},positions:${literal(POSITIONS)},setProperty,refresh,setupHover,initializers,showError});
-try {${code}
+(async () => {try {${code}
 refresh();
 objectAPI.capture();
 for(const initialize of initializers)initialize();
 refresh();
 for(const element of objects.values())if(element.dataset.presets.split(' ').includes('Toast'))setTimeout(()=>{element.hidden=true},element.stuDuration===undefined?5000:element.stuDuration);
-} catch(error){showError(error);}</script></body></html>`;
+} catch(error){showError(error);}})();</script></body></html>`;
 }
 module.exports = { createPreview };

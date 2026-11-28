@@ -143,7 +143,7 @@ The VS Code preview, `STU run`, and `STU compile`/`STU build` execute the same b
 - Browser JavaScript through `JS.Run_JS`, with StuLang-visible variable bindings and shared JavaScript declarations.
 - Navigation between StuLang pages and to external websites, including history, reload, and new tabs.
 
-Unsupported constructs can be accepted by the parser but fail with an explicit unsupported-preview diagnostic. `Print`, conditions, loops, imports, async/await, try/catch/finally, throw, maps, indexed access, compound assignment, and postfix updates are not implemented as a complete browser runtime feature set. JavaScript runs in the browser with the preview's content security policy, not under Node.js. Only run code you trust.
+The shared preview and HTML compiler support Print, conditions, loops, async/await, try/catch/finally, throw, maps, member/indexed access, compound assignment, postfix updates, condition events, and timed actions. Imports support the built-in Random and Time modules; unknown modules report an error. Type annotations remain metadata. JavaScript runs in the browser with the preview's content security policy, not under Node.js. Only run code you trust.
 
 ## Development
 

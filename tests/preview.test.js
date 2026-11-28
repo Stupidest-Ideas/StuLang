@@ -72,6 +72,65 @@ function render(source, options = {}) {
   };
 }
 
+test('control flow, maps, operators and errors execute in compiled HTML', () => {
+  const { elements } = render(`
+    Imp(Random): Imp(Time):
+    Var data = Map("total" = 0):
+    Var items = [1; 2; 3]:
+    ForEach(item; items) > data["total"] += item: <
+    For(i; 3; 0; -1) > data.total += i: <
+    Repeat(2) > data.total++: <
+    While(data.total < 16) > data.total += 1: <
+    Repeat(10) >
+      If(data.total == 17) > Break: <
+      data.total++: Continue:
+    <
+    If(Not True) > Print("wrong"): <
+    Elif(False Or data.total == 17) > Print(data.total): <
+    Else > Print("wrong"): <
+    Try > Throw("caught"): < Catch(error) > Print(error): <
+    Finally > Print(-2 + +3): <
+    Print(100px; 90deg):
+  `);
+  assert.deepEqual(
+    elements.filter((e) => e.tagName === 'pre').map((e) => e.textContent),
+    ['17', 'caught', '1', '100px 90deg'],
+  );
+});
+
+test('async functions and events await timers and refresh bindings', async () => {
+  const { get, timers, error } = render(`Var value = "before":
+    Async Func Load(): ( Await Time.Wait(250ms): Return("after"): ):
+    View; FSA; Home: (
+      Object; Button; Go: ( Async ?Clicked > value = Await Load(): < ):
+      Object; Text-Box; Label: ( !Text = "**value**": ):
+    )::`);
+  const pending = get('Go').listeners.click();
+  assert.equal(timers[0].delay, 250);
+  timers[0].callback();
+  await pending;
+  assert.equal(get('Label').children[0].textContent, 'after');
+  assert.equal(error.textContent, undefined);
+});
+
+test('timed actions and condition events run and update the page', async () => {
+  const { get, timers, elements } = render(`Var ready = False:
+    ?Custom_if(ready) > Print("ready"): <
+    Time.Wait(1s) > ready = True: <
+    View; FSA; Home: ( Object; Text-Box; Label: (!Text = "**ready**":): )::`);
+  assert.equal(timers[0].delay, 1000);
+  await timers[0].callback();
+  assert.equal(get('Label').children[0].textContent, 'true');
+  assert.equal(elements.filter((e) => e.textContent === 'ready').length, 1);
+});
+
+test('imports reject unknown browser modules', () => {
+  assert.throws(
+    () => createPreview(parse('Imp(Unknown):')),
+    /Unknown browser module: Unknown/,
+  );
+});
+
 test('navigation actions use browser history and map local pages to HTML', () => {
   const calls = [];
   const window = {
