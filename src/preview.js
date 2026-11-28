@@ -734,15 +734,20 @@ body{font:16px system-ui;padding:32px;color:var(--vscode-editor-foreground,#eee)
 section{display:flex;flex-direction:column;gap:24px}
 button{padding:14px;border:0;background:var(--vscode-button-background,#1673c9);color:var(--vscode-button-foreground,white);cursor:pointer}
 #error{color:#e66;white-space:pre-wrap}
+[data-kind]{box-sizing:border-box}
+progress{appearance:none;border:0;background:#e2e8f0;color:#2563eb;accent-color:currentColor}
+progress::-webkit-progress-bar{background:#e2e8f0;border-radius:inherit}
+progress::-webkit-progress-value{background:currentColor;border-radius:inherit}
+progress::-moz-progress-bar{background:currentColor;border-radius:inherit}
 [data-presets~="StripedTable"] tr:nth-child(even){background:#e2e8f0;color:#0f172a}
 [data-presets~="CompactTable"] td,[data-presets~="CompactTable"] th{padding:4px}
 [data-presets~="BorderedTable"] td,[data-presets~="BorderedTable"] th{border:1px solid #94a3b8}
 :is([data-presets~="Toggle"],[data-presets~="Switch"]){background:#94a3b8;vertical-align:middle}
-:is([data-presets~="Toggle"],[data-presets~="Switch"]):checked{background:#2563eb}
+:is([data-presets~="Toggle"],[data-presets~="Switch"]):checked{background:currentColor}
 :is([data-presets~="Toggle"],[data-presets~="Switch"])::before{content:'';display:block;width:18px;height:18px;margin:3px;border-radius:50%;background:white;transition:transform .2s}
 :is([data-presets~="Toggle"],[data-presets~="Switch"]):checked::before{transform:translateX(20px)}
 [data-presets~="SearchInput"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10' cy='10' r='6' fill='none' stroke='%2364748b' stroke-width='2'/%3E%3Cpath d='M15 15l5 5' stroke='%2364748b' stroke-width='2'/%3E%3C/svg%3E");background-position:10px center;background-size:16px;background-repeat:no-repeat}
-[data-presets~="Loading"]::before{content:'';display:inline-block;width:1em;height:1em;border:0.125em solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:stu-spin 1s linear infinite}
+[data-presets~="Loading"]::before{content:'';display:inline-block;box-sizing:border-box;width:1em;height:1em;border:0.125em solid #cbd5e1;border-top-color:currentColor;border-radius:50%;animation:stu-spin 1s linear infinite}
 @keyframes stu-fade-in{from{opacity:0}to{opacity:1}}
 @keyframes stu-slide-in{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
 @keyframes stu-rotate{to{rotate:360deg}}
@@ -811,6 +816,7 @@ function setupHover(element,styles){
   element.stuHoverCleanup=()=>{hovered=false;focused=false;update();for(const [type,listener] of Object.entries(listeners))element.removeEventListener(type,listener)};
 }
 function setup(element,behaviors){
+  if(element.dataset.kind==='Progress')element.max=100;
   if(behaviors.includes('DropdownMenu')){const summary=document.createElement('summary');summary.textContent='Menu';element.append(summary);element.stuText=summary}
   if(behaviors.includes('Tooltip')){element.tabIndex=0}
   if(behaviors.includes('CircularProgress')){element.setAttribute('role','progressbar')}
@@ -861,7 +867,7 @@ function setProperty(element,property,value){
         element.setAttribute(property==='Value'?'aria-valuenow':'aria-valuemax',result);
         const current=Number(element.getAttribute('aria-valuenow')||0),max=Number(element.getAttribute('aria-valuemax')||100);
         const percent=max>0?Math.max(0,Math.min(100,current/max*100)):0;
-        element.style.background='radial-gradient(closest-side, white 70%, transparent 72%), conic-gradient(#2563eb '+percent+'%, #e2e8f0 0)';
+        element.style.backgroundImage='radial-gradient(closest-side, white 70%, transparent 72%), conic-gradient(currentColor '+percent+'%, #e2e8f0 0)';
       }else if(property!=='Value'||initial||element.stuValue!==result){element[property.toLowerCase()]=result;if(property==='Value')element.stuValue=result}
     }
     initial=false;

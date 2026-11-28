@@ -274,7 +274,12 @@ const groups = {
   BorderedTable: { border: '1px solid #94a3b8', borderCollapse: 'collapse' },
   StatCard: { ...card, fontSize: '36px', fontWeight: '700' },
   Metric: { fontSize: '28px', fontWeight: '600' },
-  ProgressBar: { width: '100%', height: '16px', accentColor: '#2563eb' },
+  ProgressBar: {
+    width: '100%',
+    height: '16px',
+    color: '#2563eb',
+    accentColor: 'currentColor',
+  },
   CircularProgress: { width: '80px', height: '80px', borderRadius: '50%' },
   Timeline: {
     borderLeft: '3px solid #6366f1',
@@ -347,7 +352,12 @@ add(
 );
 add(
   'Slider',
-  { width: '200px', accentColor: '#2563eb', cursor: 'pointer' },
+  {
+    width: '200px',
+    color: '#2563eb',
+    accentColor: 'currentColor',
+    cursor: 'pointer',
+  },
   ['Editable-Text-Box', 'Slider'],
   { type: 'range' },
 );

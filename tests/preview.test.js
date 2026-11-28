@@ -475,7 +475,7 @@ test('behavioral presets preserve text, attributes, events and nested objects', 
   assert.equal(get('Menu').children[0].textContent, 'Options');
   assert.equal(get('Menu').children[1], get('Child'));
   assert.equal(get('Progress1').attributes['aria-valuenow'], '50');
-  assert.match(get('Progress1').style.background, /25%/);
+  assert.match(get('Progress1').style.backgroundImage, /25%/);
   assert.equal(timers[0].delay, 1500);
   timers[0].callback();
   assert.equal(get('Notice').hidden, true);
@@ -489,6 +489,49 @@ test('every registered preset can be resolved for a compatible object', () => {
       name,
     );
   }
+});
+
+test('all presets respect universal size and color headers and reactive properties', () => {
+  for (const [name, preset] of Object.entries(presets)) {
+    for (const type of preset.types || ['Text-Box']) {
+      const { get } = render(`Var size = "120px": Var ink = "red":
+        View; FSA; V: (
+          Object; ${type}; Width(240px); Height(80px); Color(Blue); ${name}; Header: ():
+          Object; ${type}; ${name}; Item: (
+            !Width = "**size**": !Height = "**size**": !Color = "**ink**":
+          ):
+          Object; Button; Change: (?Clicked > size = "64px": ink = "green": <):
+        )::`);
+      assert.equal(get('Header').style.width, '240px', name);
+      assert.equal(get('Header').style.height, '80px', name);
+      assert.equal(get('Header').style.color, 'Blue', name);
+      assert.equal(get('Item').style.width, '120px', name);
+      assert.equal(get('Item').style.color, 'red', name);
+      get('Change').click();
+      assert.equal(get('Item').style.width, '64px', name);
+      assert.equal(get('Item').style.height, '64px', name);
+      assert.equal(get('Item').style.color, 'green', name);
+    }
+  }
+});
+
+test('progress uses percentage defaults and circular progress updates with custom maxima', () => {
+  const { get, html } = render(`Var amount = 50: Var maximum = 200:
+    View; FSA; V: (
+      Object; Progress; ProgressBar; Bar: (!Value = amount: !Color = Red:):
+      Object; Progress; CircularProgress; Ring: (!Value = amount: !Max = maximum: !Color = Green:):
+      Object; Button; Change: (?Clicked > amount = 300: maximum = 400: <):
+    )::`);
+  assert.equal(get('Bar').max, 100);
+  assert.equal(get('Bar').value, 50);
+  assert.match(get('Ring').style.backgroundImage, /currentColor 25%/);
+  get('Change').click();
+  assert.match(get('Ring').style.backgroundImage, /currentColor 75%/);
+  assert.match(html, /border-top-color:currentColor/);
+  assert.match(
+    html,
+    /progress::-webkit-progress-value\{background:currentColor/,
+  );
 });
 
 test('calculator example reads both inputs and performs all four operations', () => {
