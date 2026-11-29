@@ -1,0 +1,5 @@
+View; FSA; Home: (
+    Object; Text-Box; MS(70%); Default; Greeting: (
+        !Text = "Hello, Stulang!":
+    ):
+)::

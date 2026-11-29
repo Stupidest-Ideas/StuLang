@@ -1,0 +1,8 @@
+View; FSA; Name: (
+    Object; Container; TMS(50%); Bar; Name_3: (
+        !Text = "hi guys":
+        !Alignment = center:
+        !Color = "blue":
+    ):
+
+)::

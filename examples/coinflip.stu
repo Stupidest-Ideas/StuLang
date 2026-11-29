@@ -1,0 +1,13 @@
+Var result = "Flip a coin":
+
+View; FSA; CoinFlip: (
+    Object; Text-Box; MS(60%); Default; Result: (
+        !Text = "**result**":
+    ):
+    Object; Button; BMS(30%); Rounded; Flip: (
+        !Text = "Flip":
+        ?Clicked >
+            result = Random.Choice(["Heads"; "Tails"])
+        <
+    ):
+)::

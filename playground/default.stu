@@ -1,0 +1,46 @@
+Var result = "Flip a coin":
+Var displayResult = "Flip a coin":
+Var headsCount = 0:
+Var tailsCount = 0:
+Var total = 0:
+
+JS.Run_JS {
+    window.stats = [];
+    window.streak = 0;
+}
+
+View; FSA; CoinFlip: (
+    Object; Text-Box; MS; Default; Result: (
+        !Text = "**displayResult**":
+    ):
+
+    Object; Button; BMS(30%); Rounded; Flip: (
+        !Text = "Flip":
+
+        ?Clicked >
+            result = Random.Choice(["Heads"; "Tails"]):
+
+            JS.Run_JS {
+                const lastFlip = window.stats[window.stats.length - 1];
+
+                if (result === lastFlip) {
+                    window.streak++;
+                    displayResult =  window.streak + "x " +result;
+                } else {
+                    window.streak = 1;
+                    displayResult = result;
+                }
+
+                window.stats.push(result);
+
+                total = window.stats.length;
+                tailsCount = window.stats.filter(item => item === "Tails").length;
+                headsCount = window.stats.filter(item => item === "Heads").length;
+            }
+        <
+    ):
+
+    Object; Container; TMS(30%); Rounded; Stats: (
+        !Text = "Heads: **headsCount**  Tails: **tailsCount** (Total: **total**)":
+    ):
+)::

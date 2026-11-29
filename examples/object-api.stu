@@ -1,0 +1,31 @@
+Var score = 0:
+Var username = "Player":
+Var volume = 50:
+Var enabled = True:
+View; FSA; Home: (
+    Object; Container; Bar; Header: (
+        !Text = "Object API — 26.40.0":
+        !Alignment = Center:
+        !Min-Height = 50px:
+    ):
+    Object; Text-Box; Score: (!Text = "Score":):
+    Object; Editable-Text-Box; Input: (!Title = "Player name":):
+    Object; Slider; Slider1: (!Min = 0: !Max = 100: !Title = "Volume":):
+    Object; CheckBox; CheckBox1: (!Title = "Enable play":):
+    Object; Button; Primary; Rounded; PlayButton: (
+        !Text = "Start Game":
+        !Text-Align = Center:
+        !Padding-Top = 10px:
+        !Padding-Bottom = 10px:
+    ):
+)::
+Bind(Score; Text; score):
+Bind-Value(Input; username):
+Bind-Value(Slider1; volume):
+Bind-Checked(CheckBox1; enabled):
+Bind-Enabled(PlayButton; enabled):
+On-Click(PlayButton) >
+    score = score + 1:
+    Text(PlayButton; "Play again, **username**"):
+    Animate(PlayButton; Shake; 300ms):
+<

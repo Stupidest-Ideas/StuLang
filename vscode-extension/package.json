@@ -1,0 +1,95 @@
+{
+  "name": "stulang",
+  "displayName": "StuLang",
+  "description": "Plain JavaScript language tools for Stulang .stu files: syntax highlighting, snippets, syntax checks and AST generation.",
+  "version": "26.41.0",
+  "publisher": "stulang-local",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "icon": "stu.png",
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:stulang"
+  ],
+  "dependencies": {
+    "acorn": "^8.15.0"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "stulang",
+        "aliases": [
+          "StuLang",
+          "stulang"
+        ],
+        "extensions": [
+          ".stu"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./stu.png",
+          "dark": "./stu.png"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "stulang",
+        "scopeName": "source.stulang",
+        "path": "./syntaxes/stulang.tmLanguage.json",
+        "embeddedLanguages": {
+          "source.js": "javascript"
+        }
+      }
+    ],
+    "snippets": [
+      {
+        "language": "stulang",
+        "path": "./snippets/stulang.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "stulang.run",
+        "title": "StuLang: Run File",
+        "icon": "$(play)"
+      },
+      {
+        "command": "stulang.check",
+        "title": "StuLang: Check Syntax"
+      },
+      {
+        "command": "stulang.ast",
+        "title": "StuLang: Show AST"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "stulang.run",
+          "when": "resourceLangId == stulang",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "stulang.run",
+        "key": "ctrl+f5",
+        "mac": "cmd+f5",
+        "when": "editorTextFocus && editorLangId == stulang"
+      }
+    ],
+    "configurationDefaults": {
+      "[stulang]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 4
+      }
+    }
+  }
+}

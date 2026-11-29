@@ -1,0 +1,6 @@
+node_modules/
+dist/
+vscode-extension/toolchain/
+package-lock.json
+vscode-extension/package-lock.json
+*.vsix

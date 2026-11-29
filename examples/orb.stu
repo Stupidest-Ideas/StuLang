@@ -1,0 +1,36 @@
+Imp (Time):
+View; FSA; Demo: (
+    !Background = "#090D1B":
+
+    Object; Button; MS; Circle; Gradient; Glow; Pulse; Orb: (
+        !Width = 100px:
+        !Height = 100px:
+        !Text = "":
+        !Transition = "all 0.7s ease":
+        ?Clicked > Navigate.Reload(): <
+    ):
+)::
+
+Disable(Orb):
+
+Time.Wait(2s) >
+    Stop-Animation(Orb):
+    Background(Orb; Transparent):
+    Width(Orb; 65px):
+    Height(Orb; 65px):
+    Border(Orb; "5px dashed #818CF8"):
+    Animate(Orb; Spin; 800ms):
+<
+
+Time.Wait(5s) >
+    Stop-Animation(Orb):
+    Border(Orb; None):
+    Width(Orb; 200px):
+    Height(Orb; 55px):
+    Radius(Orb; 15px):
+    Background(Orb; "#6366F1"):
+    Text(Orb; "Get Started"):
+    Add-Style(Orb; Hover-Grow):
+    Add-Style(Orb; Hover-Glow):
+    Enable(Orb):
+<
