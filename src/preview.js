@@ -1,7 +1,13 @@
 'use strict';
 const acorn = require('acorn');
 const { randomBytes } = require('node:crypto');
-const { properties, presets, resolvePreset, POSITIONS } = require('./presets');
+const {
+  properties,
+  presets,
+  resolvePreset,
+  POSITIONS,
+  AUTO_LAYOUTS,
+} = require('./presets');
 const { installObjectRuntime, commands, arities } = require('./object-runtime');
 
 // Shared browser compiler for standalone HTML and the editor preview.
@@ -506,12 +512,24 @@ function createPreview(ast, options = {}) {
           modifiers.height = '100%';
           modifiers.gridRow = '1 / -1';
           modifiers.gridColumn = '1 / -1';
-        } else if (key === 'Auto') {
+        } else if (AUTO_LAYOUTS.includes(key)) {
           modifiers.position = 'static';
           modifiers.left = 'auto';
           modifiers.top = 'auto';
           modifiers.transform = 'none';
           modifiers.translate = 'none';
+          modifiers.right = 'auto';
+          modifiers.bottom = 'auto';
+          modifiers.minWidth = '0';
+          modifiers.maxWidth = '100%';
+          modifiers.overflowWrap = 'anywhere';
+          attributes['data-layout'] = key.toLowerCase();
+          if (['View', 'Container', 'SideBar', 'NavBar'].includes(kind)) {
+            style.display = 'flex';
+            style.flexWrap = 'wrap';
+            style.gap = '16px';
+            style.alignItems = 'stretch';
+          }
         } else if (key === 'Fixed') {
           modifiers.position = 'fixed';
         } else if (key === 'Sticky') {
@@ -729,13 +747,27 @@ function createPreview(ast, options = {}) {
         .join('\n'),
     );
   const nonce = randomBytes(16).toString('hex');
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data: https: http:"><style>
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data: https: http:"><style>
 body{font:16px system-ui;padding:32px;color:var(--vscode-editor-foreground,#eee);background:var(--vscode-editor-background,#181818)}
 section{display:flex;flex-direction:column;gap:24px}
 button{padding:14px;border:0;background:var(--vscode-button-background,#1673c9);color:var(--vscode-button-foreground,white);cursor:pointer}
 #error{color:#e66;white-space:pre-wrap}
 [data-kind]{box-sizing:border-box}
 [data-kind][hidden]{display:none!important}
+[data-layout]{min-width:0;max-width:100%;overflow-wrap:anywhere}
+[data-layout] > [data-kind]{min-width:0;max-width:100%;flex-shrink:1;overflow-wrap:anywhere}
+[data-layout]:not([data-layout="auto"]){width:100%;margin-inline:auto;flex-direction:row}
+[data-layout="phone_auto"]{max-width:min(100%,480px)!important;--stu-columns:1}
+[data-layout="ipad_auto"],[data-layout="tablet_auto"]{max-width:min(100%,820px)!important;--stu-columns:2}
+[data-layout="small_auto"]{max-width:min(100%,1100px)!important;--stu-columns:3}
+[data-layout="medium_auto"]{max-width:min(100%,1440px)!important;--stu-columns:4}
+[data-layout="large_auto"]{max-width:min(100%,1920px)!important;--stu-columns:5}
+[data-layout]:not([data-layout="auto"]) > [data-kind]{flex:1 1 max(220px,calc(100% / var(--stu-columns) - 16px));max-width:100%}
+[data-layout="phone_auto"] > [data-kind]{flex-basis:100%}
+[data-layout] :is(button,input,select,textarea){max-width:100%;min-height:44px;font-size:inherit}
+[data-presets~="Scroll"],[data-presets~="Scroll-X"],[data-presets~="Scroll-Y"]{min-width:0;min-height:0;scrollbar-gutter:stable;overscroll-behavior:contain}
+[data-presets~="Scroll-X"] > [data-kind],[data-presets~="Scroll-Y"] > [data-kind],[data-presets~="Scroll"] > [data-kind]{flex-shrink:0}
+@media(max-width:600px){body:has([data-layout]){margin:0;padding:12px}[data-layout]:not([data-layout="auto"]) > [data-kind]{flex-basis:100%}}
 progress{appearance:none;border:0;background:#e2e8f0;color:#2563eb;accent-color:currentColor}
 progress::-webkit-progress-bar{background:#e2e8f0;border-radius:inherit}
 progress::-webkit-progress-value{background:currentColor;border-radius:inherit}

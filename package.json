@@ -1,6 +1,6 @@
 {
   "name": "stulang",
-  "version": "26.40.0",
+  "version": "26.41.0",
   "description": "StuLang language tools and VS Code preview",
   "private": true,
   "main": "src/parser.js",
@@ -12,11 +12,11 @@
     "test": "node --test tests/*.test.js",
     "test:browser": "npm test && playwright test",
     "release:prepare": "npm test && npm run extension:prepare && npm run playground:build",
-    "package:win": "npx --yes @yao-pkg/pkg@^6 main.js --targets node18.20.8-win-x64 --output dist/stu.exe --compress GZip",
+    "package:win": "npx --yes @yao-pkg/pkg@^6 main.js --targets node22-win-x64 --output dist/stu.exe --compress GZip",
     "playground:build": "node scripts/build-playground.js",
     "check": "node main.js check examples/hello.stu",
     "extension:prepare": "node scripts/prepare-extension.js",
-    "extension:package": "npm run extension:prepare && npm --prefix vscode-extension install --ignore-scripts && cd vscode-extension && npx --yes @vscode/vsce package --allow-missing-repository --skip-license --out ../stulang-26.40.0.vsix",
+    "extension:package": "npm run extension:prepare && npm --prefix vscode-extension install --ignore-scripts && cd vscode-extension && npx --yes @vscode/vsce package --allow-missing-repository --skip-license --out ../stulang-26.41.0.vsix",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

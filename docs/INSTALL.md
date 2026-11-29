@@ -1,4 +1,4 @@
-# Install and run StuLang 26.40.0
+# Install and run StuLang 26.41.0
 
 ## Windows executable (no Node.js required)
 
@@ -59,7 +59,6 @@ STU build examples/calculator.stu -o dist/calculator.html
 The existing `stulang` command also works. Without `npm link`, use `node main.js` in place of `STU` from the project folder. Run `STU --help` for all commands. These commands use the same supported subset as the VS Code preview, not a native executable compiler. Unsupported syntax fails compilation with a diagnostic.
 
 The preview runtime supports variables, constants, functions, returns, arrays, arithmetic and comparisons, `Random.Choice`, named-variable interpolation, views, visual objects, editable text, `Clicked` events, built-in presets, layout and CSS properties, and browser `JS.Run_JS` blocks. See the [complete language reference](LANGUAGE.md) for the parser and preview feature matrix.
-The existing `stulang` command also works. Without `npm link`, use `node main.js` in place of `STU` from the project folder. Run `STU --help` for all commands. These commands use the same supported subset as the VS Code preview, not a native executable compiler. Unsupported syntax fails compilation with a diagnostic.
 
 ## Run in VS Code
 
@@ -67,7 +66,7 @@ Install VS Code 1.85 or newer. From the repository root:
 
 ```sh
 npm run extension:package
-code --install-extension stulang-26.40.0.vsix --force
+code --install-extension stulang-26.41.0.vsix --force
 ```
 
 Packaging copies the current toolchain and icon, installs extension dependencies, and downloads the VS Code packaging tool using `npx`. Internet access and a current Node.js LTS release are recommended.

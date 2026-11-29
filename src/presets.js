@@ -2,6 +2,16 @@
 
 // Shared by standalone compilation and the VS Code preview. Order matters.
 const presets = {};
+const AUTO_LAYOUTS = [
+  'Auto',
+  'auto',
+  'phone_auto',
+  'ipad_auto',
+  'tablet_auto',
+  'small_auto',
+  'medium_auto',
+  'large_auto',
+];
 const POSITIONS = {
   TL: { x: 0, y: 0 },
   TML: { x: 25, y: 0 },
@@ -496,7 +506,33 @@ for (const name of [
 ])
   presets[name].behavior = name;
 
+add('Scroll', { overflow: 'auto', maxHeight: '70dvh' }, undefined, {
+  tabindex: '0',
+  role: 'region',
+});
+add(
+  'Scroll-Y',
+  { overflowY: 'auto', overflowX: 'hidden', maxHeight: '70dvh' },
+  undefined,
+  { tabindex: '0', role: 'region' },
+);
+add(
+  'Scroll-X',
+  {
+    overflowX: 'auto',
+    overflowY: 'hidden',
+    display: 'flex',
+    flexWrap: 'nowrap',
+  },
+  undefined,
+  { tabindex: '0', role: 'region' },
+);
+
 const properties = {
+  'Overflow-X': 'overflowX',
+  'Overflow-Y': 'overflowY',
+  'Scroll-Behavior': 'scrollBehavior',
+  'Overscroll-Behavior': 'overscrollBehavior',
   Background: 'background',
   'Background-Image': 'backgroundImage',
   'Background-Size': 'backgroundSize',
@@ -594,4 +630,10 @@ function resolvePreset(name, type) {
     );
   return preset;
 }
-module.exports = { presets, properties, resolvePreset, POSITIONS };
+module.exports = {
+  presets,
+  properties,
+  resolvePreset,
+  POSITIONS,
+  AUTO_LAYOUTS,
+};

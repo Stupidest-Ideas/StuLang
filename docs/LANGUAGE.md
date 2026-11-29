@@ -1,8 +1,8 @@
-# StuLang 26.40.0 language reference
+# StuLang 26.41.0 language reference
 
-Examples below use the format **feature = code**. All `stu` blocks demonstrate syntax accepted by the 26.40.0 lexer and parser. The [README](../README.md) distinguishes parser support from browser-preview support.
+Examples below use the format **feature = code**. All `stu` blocks demonstrate syntax accepted by the 26.41.0 lexer and parser. The [README](../README.md) distinguishes parser support from browser-preview support.
 
-StuLang source files use the `.stu` extension. The parser accepts smart double quotes (`“…”`) and single quotes in addition to normal double quotes.
+StuLang source files use the `.stu` extension. The parser accepts smart double quotes (`â€œâ€¦â€`) and single quotes in addition to normal double quotes.
 
 ## Basic syntax
 
@@ -377,6 +377,57 @@ Object; Container; Home: (
 
 ### Positioning
 
+#### Responsive layouts and scrolling
+
+`Auto` (also `auto`) keeps an element in normal flow, wraps long text, and
+constrains it to its parent. On containers it enables wrapping flex layout;
+FSA views retain their vertical flow. Explicit properties such as `!Gap`,
+`!Flex-Direction`, and `!Width` can customize the layout.
+
+Use these profiles on an FSA view or container for responsive rows of cards:
+
+| Profile                           | Maximum content width | Columns when space permits |
+| --------------------------------- | --------------------- | -------------------------- |
+| `phone_auto`                      | 480px                 | 1                          |
+| `ipad_auto` (alias `tablet_auto`) | 820px                 | 2                          |
+| `small_auto`                      | 1100px                | 3                          |
+| `medium_auto`                     | 1440px                | 4                          |
+| `large_auto`                      | 1920px                | 5                          |
+
+Profiles center the content and wrap into fewer columns as available space
+shrinks. At viewport widths of 600px or less they use one column and smaller
+page gutters. Children normally need at least 220px; a narrower parent still
+fits them. Profile width caps are enforced, and child widths become flexible.
+Use normal-flow children; explicit absolute/fixed anchors still opt out of flow.
+Inputs and buttons inside these layouts have a minimum 44px touch height.
+
+```stu
+View; FSA; large_auto; ResponsivePage: (
+    Object; Container; Auto; Card; First: (!Text = "First card":):
+    Object; Container; Auto; Card; Second: (!Text = "Second card":):
+    Object; Container; Auto; Card; Third: (!Text = "Third card":):
+)::
+```
+
+`Scroll`, `Scroll-Y`, and `Scroll-X` create keyboard-focusable scroll regions.
+Use `!Height` or `!Max-Height` to bound vertical scrolling (the default maximum
+is 70% of the dynamic viewport height). `Scroll-X` creates a nonwrapping row.
+Wheel, touch, and arrow keys use native browser scrolling. Give regions a
+descriptive accessible label with `Set-Attr(Region; "aria-label"; "Recent items")`.
+`!Overflow-X`, `!Overflow-Y`, `!Scroll-Behavior`, and `!Overscroll-Behavior`
+provide finer control. Explicit property values override scrolling defaults.
+
+```stu
+View; FSA; phone_auto; PhonePage: (
+    Object; Container; Scroll-Y; RecentItems: (
+        !Height = 150px:
+        Object; Text-Box; One: (!Text = "First item": !Height = 100px:):
+        Object; Text-Box; Two: (!Text = "Second item": !Height = 100px:):
+        Object; Text-Box; Three: (!Text = "Third item": !Height = 100px:):
+    ):
+)::
+```
+
 Bare position presets place an object at one of 25 anchor points in its parent. The point names map to the 5-by-5 percentage grid; the first coordinate is horizontal (`x`) and the second is vertical (`y`):
 
 | Row    | Left          | Middle-left     | Center          | Middle-right    | Right           |
@@ -397,18 +448,18 @@ View; FSA; Home: (
 
 Positioning controls:
 
-| Syntax                    | Effect                                                                              |
-| ------------------------- | ----------------------------------------------------------------------------------- |
-| `XY(30%; 60%)`            | Absolute position at percentages of the parent                                      |
-| `XY(100px; 200px)`        | Absolute position at pixel coordinates                                              |
-| `Offset(10px; 20px)`      | Translate from the current position or anchor                                       |
-| `Left(20%)`, `Right(20%)` | Place in the left or right region using the given width                             |
-| `Top(10%)`, `Bottom(10%)` | Place in the top or bottom region using the given height                            |
-| `Fill`                    | Stretch to fill the parent                                                          |
-| `Auto`                    | Use normal document flow                                                            |
-| `Cell(2; 3)`              | Place in grid row 2, column 3 (one-based, 1–5); enables a 5-by-5 grid on the parent |
-| `Fixed`                   | Use fixed viewport positioning                                                      |
-| `Sticky`                  | Stick to the top while scrolling                                                    |
+| Syntax                    | Effect                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| `XY(30%; 60%)`            | Absolute position at percentages of the parent                                        |
+| `XY(100px; 200px)`        | Absolute position at pixel coordinates                                                |
+| `Offset(10px; 20px)`      | Translate from the current position or anchor                                         |
+| `Left(20%)`, `Right(20%)` | Place in the left or right region using the given width                               |
+| `Top(10%)`, `Bottom(10%)` | Place in the top or bottom region using the given height                              |
+| `Fill`                    | Stretch to fill the parent                                                            |
+| `Auto`                    | Use normal document flow                                                              |
+| `Cell(2; 3)`              | Place in grid row 2, column 3 (one-based, 1â€“5); enables a 5-by-5 grid on the parent |
+| `Fixed`                   | Use fixed viewport positioning                                                        |
+| `Sticky`                  | Stick to the top while scrolling                                                      |
 
 Percentage anchor forms such as `MS(70%)` and `BMS(30%)` position at the same point as the bare anchor and set the width. `MS` and `MS(70%)` center on both axes inside the parent. Bare anchor presets such as `MS` and coordinate form `XY(...)` provide explicit point positioning.
 
@@ -550,7 +601,7 @@ View; FSA; Home: (
 
 Hover styles restore the original appearance on pointer exit or focus loss. Motion effects use independent CSS transforms so centered anchors stay centered. Reduced-motion preferences disable animations and hover movement. `Slide-Up` enters from below, `Slide-Down` from above, `Slide-Left` from the right, and `Slide-Right` from the left. `Fade-Out` ends invisible; `Bounce`, `Pulse`, and `Spin` repeat. `Dialog` is a visual preset, not a modal or focus trap. `Full-Height` requires a parent with a defined height.
 
-## Object API (26.40.0)
+## Object API (26.41.0)
 
 The following properties and commands execute in compiled HTML, the playground,
 and the VS Code preview. Define target objects before executing commands against
@@ -617,7 +668,7 @@ create equally sized tracks; quoted CSS track definitions are also accepted.
 constrained width, `!Overflow = Hidden:`, and usually `!Text-Wrap = False:`.
 CSS sizing, flex, and grid rules still apply; properties can override each other.
 
-### Property modification and retrieval (1–20)
+### Property modification and retrieval (1â€“20)
 
 ```stu
 Text(PlayButton; "Start Game"):
@@ -647,7 +698,7 @@ Style getters return CSS strings; `X`/`Y` return viewport pixel coordinates.
 hidden flag, display, and visibility, not occlusion or hidden ancestors.
 Setters replace that property's previous binding.
 
-### Visibility and state (21–30)
+### Visibility and state (21â€“30)
 
 ```stu
 Show(PlayButton):
@@ -668,7 +719,7 @@ native disabled state (for controls). Lock sets read-only and inert; unlock clea
 them. Reset restores the initial appearance, text, value, checked and enabled
 state and removes property bindings; it does not recreate deleted children.
 
-### Positioning (31–40)
+### Positioning (31â€“40)
 
 ```stu
 Move(PlayButton; MS):
@@ -689,7 +740,7 @@ anchors as headers. Coordinate moves retain any existing anchor transform;
 bounding rectangles and account for rotation/scale. Above/below touch the target
 edge; swap exchanges visible top-left positions. Numeric lengths use pixels.
 
-### Dynamic objects and children (41–50)
+### Dynamic objects and children (41â€“50)
 
 ```stu
 Delete(PlayButton):
@@ -714,7 +765,7 @@ detaches without deleting, so Add-Child can reattach it. Delete and Clear-Childr
 unregister removed subtrees. Child queries count immediate StuLang objects, not
 internal text spans; Get-Child is zero-based and returns null out of range.
 
-### Style management (51–60)
+### Style management (51â€“60)
 
 ```stu
 Add-Style(PlayButton; Rounded):
@@ -737,7 +788,7 @@ styles affect appearance; use object types/headers for structural behaviors such
 as dropdowns and specialized inputs. Hover/focus styles restore the previous
 appearance when the pointer/focus leaves.
 
-### Animation (61–70)
+### Animation (61â€“70)
 
 ```stu
 Animate(PlayButton; Fade-In; 500ms):
@@ -757,7 +808,7 @@ remain repeating. Animate-To uses the browser animation API to tween left/top to
 the destination. Pause/resume/stop control both forms. Rotate and scale are
 independent transforms. Reduced-motion preferences disable movement animations.
 
-### External events (71–80)
+### External events (71â€“80)
 
 ```stu
 On-Click(PlayButton) > Text(PlayButton; "Clicked"): <
@@ -779,7 +830,7 @@ not arbitrary DOM edits. Animation-end runs for naturally completed animations;
 infinite or cancelled animations do not finish. Handlers refresh bindings and
 report errors in the preview's error area.
 
-### Reactive bindings (81–90)
+### Reactive bindings (81â€“90)
 
 ```stu
 Bind(PlayButton; Text; score):
@@ -802,7 +853,7 @@ before object calls. Arbitrary asynchronous JavaScript mutations do not trigger
 an automatic refresh. Unbind accepts the property name (`Visible`, `Enabled`,
 `Value`, or `Checked` for specialized bindings).
 
-### Utilities and groups (91–100)
+### Utilities and groups (91â€“100)
 
 ```stu
 Exists(PlayButton):
