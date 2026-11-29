@@ -6,7 +6,7 @@ Welcome to the very first release of **StuLang**! StuLang is an easier way to bu
 * **Video Tutorial:** Watch the walkthrough on the [TechnicallyStupidest YouTube channel](https://youtube.com) *(yayyy)*.
 * **Transparency Note:** AI helped create StuLang and its documentation *(wow, boo)*.
 * **Play Ground:** Check out [https://stulang.oneapp.dev](https://stulang.oneapp.dev/) to code!
-* **Job Apps:** If you want to help(With credit of couse) use [Apply here](https://forms.gle/ZWiZoiQw47EPP2yJA).
+* **Role Apps:** If you want to help(With credit of couse) use [Apply here](https://forms.gle/ZWiZoiQw47EPP2yJA).
 ### Want to Contribute?
 ---
 I would love some advice on if i should make it open source or not. I want control but i can't do this by myself. I am also just bad at coding so i might need some help but I want this to be useful so uhh pls help
