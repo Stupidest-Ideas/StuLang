@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Prepare StuLang 26.40.0 release",
+      "label": "Prepare StuLang release",
       "type": "shell",
       "command": "npm",
       "windows": { "command": "npm.cmd" },
