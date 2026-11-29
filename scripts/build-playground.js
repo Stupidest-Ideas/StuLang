@@ -86,7 +86,7 @@ function build() {
   // Preserve the bundled editor's license inside the portable artifact.
   html = html.replace(
     '</head>',
-    '<!-- StuLang: GPL-3.0-only\nSource: https://github.com/Stupidest-Ideas/StuLang/tree/release/26.41.0-responsive-layouts\n' +
+    '<!-- StuLang: GPL-3.0-only\nSource: https://github.com/Stupidest-Ideas/StuLang/tree/main\n' +
       read('LICENSE') +
       '\n-->\n<!-- CodeMirror license\n' +
       fs.readFileSync(path.join(cm, 'LICENSE'), 'utf8') +

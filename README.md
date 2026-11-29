@@ -212,11 +212,11 @@ StuLang is licensed under the GNU General Public License version 3 only
 dependencies retain their own licenses.
 
 The complete source for this release is on the
-[26.41.0 release branch](https://github.com/Stupidest-Ideas/StuLang/tree/release/26.41.0-responsive-layouts),
+[main branch](https://github.com/Stupidest-Ideas/StuLang/tree/main),
 including the compiler, runtime, playground, extension, tests, and build scripts.
 
 ```sh
-git clone --branch release/26.41.0-responsive-layouts https://github.com/Stupidest-Ideas/StuLang.git
+git clone --branch main https://github.com/Stupidest-Ideas/StuLang.git
 cd StuLang
 npm ci
 npm run release:prepare
