@@ -1,5 +1,9 @@
 # StuLang for VS Code 26.41.0
 
+Licensed under GPL-3.0-only; see the included LICENSE file. Full corresponding source
+and build instructions are available in the
+[StuLang release branch](https://github.com/Stupidest-Ideas/StuLang/tree/release/26.41.0-responsive-layouts).
+
 Language tools for `.stu` files using View/Object syntax. Requires VS Code 1.85 or newer.
 
 - Syntax highlighting, embedded JavaScript highlighting, and interpolation.

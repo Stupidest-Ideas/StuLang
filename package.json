@@ -3,6 +3,7 @@
   "version": "26.41.0",
   "description": "StuLang language tools and VS Code preview",
   "private": true,
+  "license": "GPL-3.0-only",
   "main": "src/parser.js",
   "bin": {
     "STU": "main.js",
@@ -16,7 +17,7 @@
     "playground:build": "node scripts/build-playground.js",
     "check": "node main.js check examples/hello.stu",
     "extension:prepare": "node scripts/prepare-extension.js",
-    "extension:package": "npm run extension:prepare && npm --prefix vscode-extension install --ignore-scripts && cd vscode-extension && npx --yes @vscode/vsce package --allow-missing-repository --skip-license --out ../stulang-26.41.0.vsix",
+    "extension:package": "npm run extension:prepare && npm --prefix vscode-extension install --ignore-scripts && cd vscode-extension && npx --yes @vscode/vsce package --allow-missing-repository --out ../stulang-26.41.0.vsix",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

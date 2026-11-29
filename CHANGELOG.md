@@ -2,6 +2,7 @@
 
 ## 26.41.0 — 2026-11-29
 
+- Licensed the source project and VS Code extension under GPL-3.0-only; included license terms in distributed VSIX and playground builds.
 - Improved Auto wrapping, resizing, long-text handling, and nested layout bounds.
 - Added phone_auto, ipad_auto (tablet_auto), small_auto, medium_auto, and large_auto responsive layouts.
 - Added Scroll, Scroll-X, and Scroll-Y presets with keyboard access, plus per-axis overflow and scrolling properties.

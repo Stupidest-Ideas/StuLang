@@ -203,7 +203,24 @@ JavaScript uses CommonJS without transpilation. Acorn tokenizes embedded JavaScr
 
 [src](src) contains the maintained implementation; [main.js](main.js) is the CLI. The root [lexer.js](lexer.js) is a legacy reference prototype. The extension toolchain is generated from the maintained source using `extension:prepare`.
 
-Dependencies, generated toolchain copies, and VSIX packages are ignored by Git. Build a fresh `stulang-26.41.0.vsix` for distribution; older local VSIX files are not version 26.41.0 release artifacts. No open-source license has been selected.
+Dependencies, generated toolchain copies, and VSIX packages are ignored by Git. Build a fresh `stulang-26.41.0.vsix` for distribution; older local VSIX files are not version 26.41.0 release artifacts.
+
+## License and source code
+
+StuLang is licensed under the GNU General Public License version 3 only
+(`GPL-3.0-only`). See [LICENSE](LICENSE) for the full terms. Third-party
+dependencies retain their own licenses.
+
+The complete source for this release is on the
+[26.41.0 release branch](https://github.com/Stupidest-Ideas/StuLang/tree/release/26.41.0-responsive-layouts),
+including the compiler, runtime, playground, extension, tests, and build scripts.
+
+```sh
+git clone --branch release/26.41.0-responsive-layouts https://github.com/Stupidest-Ideas/StuLang.git
+cd StuLang
+npm ci
+npm run release:prepare
+```
 
 ### Stackable appearance presets
 
