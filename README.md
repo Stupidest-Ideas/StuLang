@@ -1,20 +1,20 @@
-# StuLang 26.41.0
+# StuLang 26.41.1
 
 StuLang is an experimental language with a Node.js lexer, AST parser, syntax checker, and a VS Code extension with interactive previews.
 
 ## Install
 
-### Windows executable (no Node.js required)
+### Easy Windows installation (recommended)
 
-Download `stu.exe` from the **stu-windows-x64** artifact of the latest successful [Build Windows CLI](../../actions/workflows/windows-cli.yml) run, or from a GitHub release when one is published. Put `stu.exe` in a folder on your `PATH` (for example `%LOCALAPPDATA%\\StuLang`) and add that folder to `PATH`. Open a new terminal and run:
+1. Download [StuLang-26.41.1-windows-x64.zip](https://github.com/Stupidest-Ideas/StuLang/releases/download/v26.41.1/StuLang-26.41.1-windows-x64.zip).
+2. Right-click the ZIP and choose **Extract All**. Open the extracted folder and double-click **Install-StuLang.cmd**.
+3. Open a **new terminal** and run `stu --version`. It should print `26.41.1`.
 
-```powershell
-stu --version
-stu check path\\to\\hello.stu
-stu run path\\to\\program.stu
-```
+No Node.js, administrator access, or manual PATH editing is required. Run the installer again to reinstall. It checks the download and version before installing into `%LOCALAPPDATA%\StuLang`.
 
-The executable includes the CLI runtime and does not require Node.js or the StuLang repository. It is a portable single-file CLI rather than a graphical installer. The Windows build currently targets 64-bit Windows.
+If `stu --version` still reports `1.0.0`, run `where.exe stu` to locate older installations. The new executable is at `%LOCALAPPDATA%\StuLang\stu.exe`; remove the old installation or its PATH entry. For an old npm-linked copy, use `npm.cmd unlink -g stulang`.
+
+You can also download the portable [stu.exe](https://github.com/Stupidest-Ideas/StuLang/releases/download/v26.41.1/stu.exe) and run it directly. Windows builds target 64-bit Windows.
 
 ### From source with Node.js
 
@@ -26,7 +26,7 @@ node main.js --version
 node main.js check examples/hello.stu
 ```
 
-The version is `26.41.0`. The check command reports `syntax OK`.
+The version is `26.41.1`. The check command reports `syntax OK`.
 
 To make the `STU` and `stulang` commands available globally, run `npm link` in the project folder. For example, run `STU check examples/hello.stu`.
 
@@ -36,7 +36,7 @@ Requires VS Code 1.85 or newer. Build and install the extension:
 
 ```sh
 npm run extension:package
-code --install-extension stulang-26.41.0.vsix --force
+code --install-extension stulang-26.41.1.vsix --force
 ```
 
 Packaging requires internet access and a current Node.js LTS release. If `code` is not available, use **Extensions: Install from VSIX...** in VS Code's Command Palette and select the generated package. Reload VS Code if prompted. If the older local 2.0.0 extension is installed, use `--force` or uninstall it first.
@@ -49,17 +49,17 @@ Try [hello.stu](examples/hello.stu), [coinflip.stu](examples/coinflip.stu), and 
 
 - [Language reference](docs/LANGUAGE.md): feature names and code examples.
 - [Install and run guide](docs/INSTALL.md): detailed commands and troubleshooting.
-- [Changelog](CHANGELOG.md): version 26.41.0 release scope.
+- [Changelog](CHANGELOG.md): version 26.41.1 release scope.
 - [VS Code extension](vscode-extension/README.md): editor support.
 
-## Responsive layouts in 26.41.0
+## Responsive layouts in 26.41.1
 
 `Auto` now wraps and resizes content more reliably. Use `phone_auto`, `ipad_auto`
 (or `tablet_auto`), `small_auto`, `medium_auto`, or `large_auto` on a view or
 container for responsive layouts. Add `Scroll`, `Scroll-X`, or `Scroll-Y` for
 keyboard-accessible scrolling. See the [layout examples](docs/LANGUAGE.md#responsive-layouts-and-scrolling).
 
-## Alignment, properties, and object commands (26.41.0)
+## Alignment, properties, and object commands (26.41.1)
 
 `!Alignment = Center:` now centers text in flex-based styles such as `Bar`.
 `!Text-Align` is its alias. Use `MS` or `Center(ObjectName)` to position the
@@ -92,12 +92,12 @@ or `Var text = Text(PlayButton)` to read it. Commands also work inside functions
 and events. Bindings refresh after StuLang event handlers; input value and checkbox
 bindings update their variables in both directions.
 
-### Recompile version 26.41.0
+### Recompile version 26.41.1
 
 ```sh
 npm run release:prepare
 npm run extension:package
-code --install-extension stulang-26.41.0.vsix --force
+code --install-extension stulang-26.41.1.vsix --force
 ```
 
 `release:prepare` runs the Node regression suite, copies the current compiler and
@@ -106,7 +106,7 @@ generates `dist/object-api-test.html`: open it in a browser to run the object AP
 regressions (an empty error area and `document.body.dataset.testStatus === "passed"`
 indicate success). The Node suite compiles this fixture; browser execution checks
 the DOM, native controls, animations, events, and geometry. Packaging creates a
-fresh VSIX with the same **26.41.0** version. Use `npm run package:win` to rebuild
+fresh VSIX with the same **26.41.1** version. Use `npm run package:win` to rebuild
 the Windows executable separately.
 
 ## CLI commands
@@ -124,7 +124,7 @@ Run `node main.js run examples/coinflip.stu` to open a browser preview, or `node
 
 Use `.stu` files. Legacy `.dl` files are also accepted by the CLI. Errors include filename, line, and column and return a nonzero exit status.
 
-## What version 26.41.0 supports
+## What version 26.41.1 supports
 
 ### Language and parser
 
@@ -203,7 +203,7 @@ JavaScript uses CommonJS without transpilation. Acorn tokenizes embedded JavaScr
 
 [src](src) contains the maintained implementation; [main.js](main.js) is the CLI. The root [lexer.js](lexer.js) is a legacy reference prototype. The extension toolchain is generated from the maintained source using `extension:prepare`.
 
-Dependencies, generated toolchain copies, and VSIX packages are ignored by Git. Build a fresh `stulang-26.41.0.vsix` for distribution; older local VSIX files are not version 26.41.0 release artifacts.
+Dependencies, generated toolchain copies, and VSIX packages are ignored by Git. Build a fresh `stulang-26.41.1.vsix` for distribution; older local VSIX files are not version 26.41.1 release artifacts.
 
 ## License and source code
 

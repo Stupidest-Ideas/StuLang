@@ -1,16 +1,16 @@
-# Install and run StuLang 26.41.0
+# Install and run StuLang 26.41.1
 
-## Windows executable (no Node.js required)
+### Easy Windows installation (recommended)
 
-Download `stu.exe` from the **stu-windows-x64** artifact of the latest successful [Build Windows CLI](../.github/workflows/windows-cli.yml) run, or from a GitHub release when one is published. Save it in a folder on your `PATH`, such as `%LOCALAPPDATA%\\StuLang`, add that folder to `PATH`, then open a new terminal:
+1. Download [StuLang-26.41.1-windows-x64.zip](https://github.com/Stupidest-Ideas/StuLang/releases/download/v26.41.1/StuLang-26.41.1-windows-x64.zip).
+2. Right-click the ZIP and choose **Extract All**. Open the extracted folder and double-click **Install-StuLang.cmd**.
+3. Open a **new terminal** and run `stu --version`. It should print `26.41.1`.
 
-```powershell
-stu --version
-stu check path\\to\\hello.stu
-stu run path\\to\\program.stu
-```
+No Node.js, administrator access, or manual PATH editing is required. Run the installer again to reinstall. It checks the download and version before installing into `%LOCALAPPDATA%\StuLang`.
 
-This is a portable single-file command line program for 64-bit Windows. It includes its runtime; it does not need Node.js or the StuLang repository. To build it yourself, use `npm run package:win` on the repository (the packaging step requires Node.js and an internet connection).
+If `stu --version` still reports `1.0.0`, run `where.exe stu` to locate older installations. The new executable is at `%LOCALAPPDATA%\StuLang\stu.exe`; remove the old installation or its PATH entry. For an old npm-linked copy, use `npm.cmd unlink -g stulang`.
+
+You can also download the portable [stu.exe](https://github.com/Stupidest-Ideas/StuLang/releases/download/v26.41.1/stu.exe) and run it directly. Windows builds target 64-bit Windows.
 
 ## Setup
 
@@ -66,7 +66,7 @@ Install VS Code 1.85 or newer. From the repository root:
 
 ```sh
 npm run extension:package
-code --install-extension stulang-26.41.0.vsix --force
+code --install-extension stulang-26.41.1.vsix --force
 ```
 
 Packaging copies the current toolchain and icon, installs extension dependencies, and downloads the VS Code packaging tool using `npx`. Internet access and a current Node.js LTS release are recommended.

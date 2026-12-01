@@ -1,5 +1,12 @@
 # Changelog
 
+## 26.41.1 — 2026-12-01
+
+- Added a Windows installation bundle with automatic per-user PATH setup, checksum/version verification, and older-installation detection.
+- Added CLI and release metadata regression tests and packaged executable smoke checks.
+- Publish verified executable, installation bundle, and VSIX directly from tagged release builds.
+- Made unit-test discovery work across Windows and Unix while keeping browser tests separate.
+
 ## 26.41.0 — 2026-11-29
 
 - Licensed the source project and VS Code extension under GPL-3.0-only; included license terms in distributed VSIX and playground builds.

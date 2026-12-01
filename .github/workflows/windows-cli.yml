@@ -4,7 +4,7 @@ on:
   push:
     tags: ['v*']
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -23,6 +23,26 @@ jobs:
       - run: npm run release:prepare
       - run: npm run package:win
       - run: npm run extension:package
+      - name: Verify and bundle release
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag and package version differ' }
+          $actual = & .\dist\stu.exe --version
+          if ($LASTEXITCODE -ne 0 -or $actual.Trim() -ne $version) { throw "Executable version mismatch: $actual" }
+          & .\dist\stu.exe check examples/hello.stu
+          if ($LASTEXITCODE -ne 0) { throw 'Executable smoke test failed' }
+          $bundle = 'dist/windows-setup'
+          New-Item -ItemType Directory -Path $bundle -Force | Out-Null
+          Copy-Item dist/stu.exe,scripts/install.ps1,scripts/Install-StuLang.cmd,LICENSE $bundle
+          $hash = (Get-FileHash dist/stu.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  stu.exe" | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+          Copy-Item dist/SHA256SUMS.txt $bundle
+          & ./scripts/install.ps1 -AssetDirectory $bundle -InstallDir "$env:RUNNER_TEMP/StuLang smoke" -NoPathUpdate
+          if ($LASTEXITCODE -ne 0) { throw 'Installer smoke test failed' }
+          $installed = & "$env:RUNNER_TEMP/StuLang smoke/stu.exe" --version
+          if ($installed.Trim() -ne $version) { throw 'Installed version mismatch' }
+          Compress-Archive -Path "$bundle/*" -DestinationPath "dist/StuLang-$version-windows-x64.zip" -Force
       - uses: actions/upload-artifact@v4
         with:
           name: stu-windows-x64
@@ -35,3 +55,12 @@ jobs:
         with:
           name: stulang-playground
           path: dist/playground
+      - name: Publish release with verified downloads
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          gh release create "v$version" "dist/StuLang-$version-windows-x64.zip" dist/stu.exe dist/SHA256SUMS.txt scripts/install.ps1 "stulang-$version.vsix" --verify-tag --title "StuLang $version" --notes-file docs/RELEASE-26.41.1.md
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }
