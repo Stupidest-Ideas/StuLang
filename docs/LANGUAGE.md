@@ -668,7 +668,7 @@ create equally sized tracks; quoted CSS track definitions are also accepted.
 constrained width, `!Overflow = Hidden:`, and usually `!Text-Wrap = False:`.
 CSS sizing, flex, and grid rules still apply; properties can override each other.
 
-### Property modification and retrieval (1â€“20)
+### Property modification and retrieval (1-20)
 
 ```stu
 Text(PlayButton; "Start Game"):
@@ -698,7 +698,7 @@ Style getters return CSS strings; `X`/`Y` return viewport pixel coordinates.
 hidden flag, display, and visibility, not occlusion or hidden ancestors.
 Setters replace that property's previous binding.
 
-### Visibility and state (21â€“30)
+### Visibility and state (20-30)
 
 ```stu
 Show(PlayButton):
@@ -719,7 +719,7 @@ native disabled state (for controls). Lock sets read-only and inert; unlock clea
 them. Reset restores the initial appearance, text, value, checked and enabled
 state and removes property bindings; it does not recreate deleted children.
 
-### Positioning (31â€“40)
+### Positioning (31-40)
 
 ```stu
 Move(PlayButton; MS):
@@ -740,7 +740,7 @@ anchors as headers. Coordinate moves retain any existing anchor transform;
 bounding rectangles and account for rotation/scale. Above/below touch the target
 edge; swap exchanges visible top-left positions. Numeric lengths use pixels.
 
-### Dynamic objects and children (41â€“50)
+### Dynamic objects and children (41-50)
 
 ```stu
 Delete(PlayButton):
@@ -765,7 +765,7 @@ detaches without deleting, so Add-Child can reattach it. Delete and Clear-Childr
 unregister removed subtrees. Child queries count immediate StuLang objects, not
 internal text spans; Get-Child is zero-based and returns null out of range.
 
-### Style management (51â€“60)
+### Style management (51-60)
 
 ```stu
 Add-Style(PlayButton; Rounded):
@@ -788,7 +788,7 @@ styles affect appearance; use object types/headers for structural behaviors such
 as dropdowns and specialized inputs. Hover/focus styles restore the previous
 appearance when the pointer/focus leaves.
 
-### Animation (61â€“70)
+### Animation (61-70)
 
 ```stu
 Animate(PlayButton; Fade-In; 500ms):
@@ -808,7 +808,7 @@ remain repeating. Animate-To uses the browser animation API to tween left/top to
 the destination. Pause/resume/stop control both forms. Rotate and scale are
 independent transforms. Reduced-motion preferences disable movement animations.
 
-### External events (71â€“80)
+### External events (71-80)
 
 ```stu
 On-Click(PlayButton) > Text(PlayButton; "Clicked"): <
@@ -830,7 +830,7 @@ not arbitrary DOM edits. Animation-end runs for naturally completed animations;
 infinite or cancelled animations do not finish. Handlers refresh bindings and
 report errors in the preview's error area.
 
-### Reactive bindings (81â€“90)
+### Reactive bindings (81-90)
 
 ```stu
 Bind(PlayButton; Text; score):
@@ -853,7 +853,7 @@ before object calls. Arbitrary asynchronous JavaScript mutations do not trigger
 an automatic refresh. Unbind accepts the property name (`Visible`, `Enabled`,
 `Value`, or `Checked` for specialized bindings).
 
-### Utilities and groups (91â€“100)
+### Utilities and groups (91-100)
 
 ```stu
 Exists(PlayButton):
